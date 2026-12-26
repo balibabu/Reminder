@@ -297,51 +297,51 @@ fun ListDetailScreen(
                     },
                 )
             }
-        }
-        if (quickAdd) {
-            val now = remember { System.currentTimeMillis() }
-            val quickList = lists.firstOrNull { it.id == (quickListId ?: listId) }
-            val weekend = today.with(TemporalAdjusters.nextOrSame(DayOfWeek.SATURDAY))
-            QuickAddBar(
-                text = quickText,
-                onTextChange = { quickText = it },
-                listName = quickList?.name ?: list?.name.orEmpty(),
-                listColor = AppTheme.listColor(quickList?.color ?: list?.color ?: ListColor.GREEN),
-                dateLabel = quickDate?.let { Formats.dateText(it, now, quickZone) } ?: "Date",
-                timeLabel = quickTime?.let { Formats.timeText(it.atDate(today).atZone(quickZone).toInstant().toEpochMilli(), quickZone) } ?: "Time",
-                dateOptions = listOf(
-                    Triple("None", quickDate == null, { quickDate = null; quickTime = null }),
-                    Triple("Today", quickDate == today, { quickDate = today }),
-                    Triple("Tomorrow", quickDate == today.plusDays(1), { quickDate = today.plusDays(1) }),
-                    Triple("Weekend", quickDate == weekend, { quickDate = weekend }),
-                ),
-                listOptions = lists.map { option ->
-                    ActionMenuItem(
-                        label = option.name,
-                        onClick = { quickListId = option.id },
-                        icon = { ListGlyph(AppTheme.listColor(option.color), 24.dp) },
-                        trailing = if (option.id == (quickListId ?: listId)) ({
-                            Icon(Icons.Default.Check, contentDescription = null, tint = colors.accent, modifier = Modifier.size(20.dp))
-                        }) else null,
-                    )
-                },
-                onToggleTime = {
-                    if (quickTime == null) {
-                        quickTime = nextWholeHour()
-                        if (quickDate == null) quickDate = today
-                    } else {
-                        quickTime = null
-                    }
-                },
-                onDetails = {
-                    val prefill = quickText.trim()
-                    quickText = ""
-                    quickAdd = false
-                    keyboard?.hide()
-                    sheet = ReminderSheetTarget.New(listId, prefill)
-                },
-                onDone = { if (!commitQuickAdd()) finishQuickAdd() },
-            )
+            if (quickAdd) {
+                val now = remember { System.currentTimeMillis() }
+                val quickList = lists.firstOrNull { it.id == (quickListId ?: listId) }
+                val weekend = today.with(TemporalAdjusters.nextOrSame(DayOfWeek.SATURDAY))
+                QuickAddBar(
+                    text = quickText,
+                    onTextChange = { quickText = it },
+                    listName = quickList?.name ?: list?.name.orEmpty(),
+                    listColor = AppTheme.listColor(quickList?.color ?: list?.color ?: ListColor.GREEN),
+                    dateLabel = quickDate?.let { Formats.dateText(it, now, quickZone) } ?: "Date",
+                    timeLabel = quickTime?.let { Formats.timeText(it.atDate(today).atZone(quickZone).toInstant().toEpochMilli(), quickZone) } ?: "Time",
+                    dateOptions = listOf(
+                        Triple("None", quickDate == null, { quickDate = null; quickTime = null }),
+                        Triple("Today", quickDate == today, { quickDate = today }),
+                        Triple("Tomorrow", quickDate == today.plusDays(1), { quickDate = today.plusDays(1) }),
+                        Triple("Weekend", quickDate == weekend, { quickDate = weekend }),
+                    ),
+                    listOptions = lists.map { option ->
+                        ActionMenuItem(
+                            label = option.name,
+                            onClick = { quickListId = option.id },
+                            icon = { ListGlyph(AppTheme.listColor(option.color), 24.dp) },
+                            trailing = if (option.id == (quickListId ?: listId)) ({
+                                Icon(Icons.Default.Check, contentDescription = null, tint = colors.accent, modifier = Modifier.size(20.dp))
+                            }) else null,
+                        )
+                    },
+                    onToggleTime = {
+                        if (quickTime == null) {
+                            quickTime = nextWholeHour()
+                            if (quickDate == null) quickDate = today
+                        } else {
+                            quickTime = null
+                        }
+                    },
+                    onDetails = {
+                        val prefill = quickText.trim()
+                        quickText = ""
+                        quickAdd = false
+                        keyboard?.hide()
+                        sheet = ReminderSheetTarget.New(listId, prefill)
+                    },
+                    onDone = { if (!commitQuickAdd()) finishQuickAdd() },
+                )
+            }
         }
         if (!selecting && !quickAdd) {
             Fab(
