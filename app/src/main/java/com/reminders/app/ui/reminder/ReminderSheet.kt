@@ -50,15 +50,12 @@ import com.reminders.app.ui.components.SelectorIcon
 import com.reminders.app.ui.components.SheetScaffold
 import com.reminders.app.ui.components.ToggleRow
 import com.reminders.app.ui.components.ValueRow
-import com.reminders.app.ui.components.WheelPicker
 import com.reminders.app.ui.theme.AppTheme
 import com.reminders.app.ui.theme.AppType
 import com.reminders.app.ui.util.Formats
 import com.reminders.app.ui.util.nextWholeHour
 import kotlinx.coroutines.launch
-import java.time.Instant
 import java.time.LocalDate
-import java.time.LocalTime
 import java.time.YearMonth
 import java.time.ZoneId
 
@@ -198,7 +195,7 @@ private fun ReminderSheetContent(
             )
             if (dateOn && timeOn) {
                 RowDivider(startIndent = 60.dp)
-                TimeWheel(draft = draft, zone = zone, onChange = { draft = it }, modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp))
+                TimeControls(time = draft.time, onChange = { draft = draft.copy(time = it) }, modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp))
                 RowDivider(startIndent = 60.dp)
                 ValueRow(
                     title = "Time Zone",
@@ -277,39 +274,5 @@ private fun ReminderSheetContent(
             },
             onDismiss = { zonePicker = false },
         )
-    }
-}
-
-@Composable
-private fun TimeWheel(draft: ReminderDraft, zone: ZoneId, onChange: (ReminderDraft) -> Unit, modifier: Modifier = Modifier) {
-    val colors = AppTheme.colors
-    val due = draft.dueAt() ?: return
-    val time = Instant.ofEpochMilli(due).atZone(zone).toLocalTime()
-    val hour12 = if (time.hour % 12 == 0) 12 else time.hour % 12
-    val isPm = time.hour >= 12
-    val hours = remember { (1..12).map { it.toString() } }
-    val minutes = remember { (0..59).map { it.toString().padStart(2, '0') } }
-    val ampm = remember { listOf("AM", "PM") }
-
-    fun set(hour: Int, minute: Int, pm: Boolean) {
-        val h = (hour % 12) + if (pm) 12 else 0
-        onChange(draft.copy(time = LocalTime.of(h, minute)))
-    }
-
-    Box(modifier.fillMaxWidth()) {
-        Box(
-            Modifier
-                .align(Alignment.Center)
-                .fillMaxWidth()
-                .padding(horizontal = 8.dp)
-                .height(36.dp)
-                .clip(RoundedCornerShape(8.dp))
-                .background(colors.highlight),
-        )
-        Row(Modifier.fillMaxWidth().padding(horizontal = 56.dp)) {
-            WheelPicker(items = hours, selectedIndex = hour12 - 1, onSelected = { set(it + 1, time.minute, isPm) }, modifier = Modifier.weight(1f))
-            WheelPicker(items = minutes, selectedIndex = time.minute, onSelected = { set(hour12, it, isPm) }, modifier = Modifier.weight(1f))
-            WheelPicker(items = ampm, selectedIndex = if (isPm) 1 else 0, onSelected = { set(hour12, time.minute, it == 1) }, modifier = Modifier.weight(1f))
-        }
     }
 }

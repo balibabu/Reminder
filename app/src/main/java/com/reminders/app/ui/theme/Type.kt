@@ -88,6 +88,12 @@ object AppType {
         fontSize = 24.sp,
         lineHeight = 32.sp,
     )
+    val timeValue = TextStyle(
+        fontFamily = AppFonts.inter,
+        fontWeight = FontWeight.Medium,
+        fontSize = 28.sp,
+        lineHeight = 34.sp,
+    )
     val calendarDay = TextStyle(
         fontFamily = AppFonts.inter,
         fontWeight = FontWeight.Normal,
