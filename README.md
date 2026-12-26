@@ -27,12 +27,19 @@ Do not *force stop* the app in system settings: Android cancels all alarms for a
 * All alarms are rescheduled on boot (also before first unlock, via a device-protected database), app update, time or time-zone change, and when the exact-alarm permission changes. A WorkManager job re-syncs every 6 hours as a safety net.
 * All-day reminders (date without time) have no alarm and show as overdue after their day passes.
 
+## Adding reminders
+
+Tap **+** (in any list or on the My Lists screen) and type: the reminder is added to the list as soon as you press return, and the field stays ready for the next one. The small toolbar under the field sets a date (Today / Tomorrow / Weekend), a time and the list without leaving the keyboard; the ⌃ button opens the full editor with the title prefilled. Tap ⌃ or the circle when the field is empty, or press back, to finish.
+
+The full editor (tap a reminder, or **Details** when swiping left) adds repeat, time zone, notes and more.
+
 ## Testing a reminder quickly
 
 1. Open *Schedule* (or any list), tap **+**, type a title.
-2. Turn on **Date** and **Time**, set the time 2–3 minutes ahead, tap ✓.
-3. Lock the phone and wait. The notification should arrive at the exact time with a sound.
-4. Tap **Completed** in the notification, or open the app and swipe the reminder to the right.
+2. Either tap **⌃** to open the editor, or tap **Date → Today** and then **Time** in the toolbar (the time defaults to the next full hour).
+3. In the editor, turn on **Date** and **Time**, set the time 2–3 minutes ahead, tap ✓. Check the row shows the time you expect.
+4. Lock the phone and wait. The notification should arrive at the exact time with a sound.
+5. Tap **Completed** in the notification, or open the app and swipe the reminder to the right.
 
 Also worth trying: a daily reminder (complete it and confirm it moves to tomorrow), a reminder that falls due after a reboot, and changing the system time forward.
 
@@ -63,6 +70,8 @@ app/src/main/java/com/reminders/app
 └── ui/          Compose screens (my lists, list detail, search, reminder sheet), theme, components
 app/src/test     JVM unit tests for occurrence logic and date formatting
 ```
+
+The UI uses [Inter](https://github.com/rsms/inter) (SIL Open Font License, see `licenses/Inter-OFL.txt`), subsetted to Latin; other scripts fall back to the system font.
 
 ## Known gaps
 

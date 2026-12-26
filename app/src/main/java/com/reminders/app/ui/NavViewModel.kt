@@ -28,12 +28,14 @@ class NavViewModel(private val savedState: SavedStateHandle, initialListId: Long
 private fun screenKey(screen: Screen): String = when (screen) {
     Screen.MyLists -> "m"
     Screen.Search -> "s"
-    is Screen.ListDetail -> "d:${screen.listId}"
+    is Screen.ListDetail -> if (screen.quickAdd) "d:${screen.listId}:q" else "d:${screen.listId}"
 }
 
 private fun screenFromKey(key: String): Screen? = when {
     key == "m" -> Screen.MyLists
     key == "s" -> Screen.Search
-    key.startsWith("d:") -> key.removePrefix("d:").toLongOrNull()?.let { Screen.ListDetail(it) }
+    key.startsWith("d:") -> key.removePrefix("d:").removeSuffix(":q").toLongOrNull()?.let {
+        Screen.ListDetail(it, quickAdd = key.endsWith(":q"))
+    }
     else -> null
 }

@@ -2,10 +2,16 @@ package com.reminders.app.ui.util
 
 import java.time.Instant
 import java.time.LocalDate
+import java.time.LocalTime
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 import java.util.Locale
+
+fun nextWholeHour(): LocalTime {
+    val now = LocalTime.now()
+    return if (now.minute == 0 && now.second == 0) now else now.plusHours(1).withMinute(0).withSecond(0).withNano(0)
+}
 
 object Formats {
     fun zone(zoneId: String?, fallback: ZoneId = ZoneId.systemDefault()): ZoneId =

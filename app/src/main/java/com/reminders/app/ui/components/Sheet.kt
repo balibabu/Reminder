@@ -42,6 +42,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -65,7 +67,16 @@ fun <T> SheetHost(
     content: @Composable (T) -> Unit,
 ) {
     var retained by remember { mutableStateOf(sheet) }
-    SideEffect { if (sheet != null) retained = sheet }
+    var wasOpen by remember { mutableStateOf(false) }
+    var opening by remember { mutableIntStateOf(0) }
+    SideEffect {
+        val open = sheet != null
+        if (open) {
+            if (!wasOpen) opening++
+            retained = sheet
+        }
+        wasOpen = open
+    }
     BackHandler(enabled = sheet != null, onBack = onClose)
     AnimatedVisibility(
         visible = sheet != null,
@@ -74,7 +85,7 @@ fun <T> SheetHost(
     ) {
         Box(Modifier.fillMaxSize()) {
             Box(Modifier.fillMaxSize().background(AppTheme.colors.scrim).clickable(onClick = onClose))
-            retained?.let { content(it) }
+            retained?.let { key(opening) { content(it) } }
         }
     }
 }

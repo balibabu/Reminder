@@ -8,7 +8,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -130,11 +129,11 @@ fun MyListsScreen(vm: AppViewModel, navigator: Navigator) {
             LazyColumn(
                 Modifier
                     .weight(1f, fill = false)
-                    .padding(horizontal = 16.dp)
                     .navigationBarsPadding()
+                    .padding(bottom = 96.dp)
+                    .padding(horizontal = 16.dp)
                     .clip(RoundedCornerShape(24.dp))
                     .background(colors.card),
-                contentPadding = PaddingValues(bottom = 96.dp),
             ) {
                 itemsIndexed(lists, key = { _, list -> list.id }) { index, list ->
                     ListRow(
@@ -155,7 +154,11 @@ fun MyListsScreen(vm: AppViewModel, navigator: Navigator) {
         }
         Fab(
             color = colors.accent,
-            onClick = { sheet = ListSheetTarget.New },
+            onClick = {
+                lists.firstOrNull()
+                    ?.let { navigator.push(Screen.ListDetail(it.id, quickAdd = true)) }
+                    ?: run { sheet = ListSheetTarget.New }
+            },
             modifier = Modifier
                 .align(Alignment.BottomEnd)
                 .padding(end = 24.dp, bottom = 24.dp)

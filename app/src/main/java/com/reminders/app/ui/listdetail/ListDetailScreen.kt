@@ -1,6 +1,13 @@
 package com.reminders.app.ui.listdetail
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.union
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -37,12 +44,14 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.reminders.app.AppContainer
 import com.reminders.app.data.ListColor
+import com.reminders.app.data.ReminderDraft
 import com.reminders.app.data.SortMode
 import com.reminders.app.ui.AppViewModel
 import com.reminders.app.ui.ListDetailViewModel
@@ -58,10 +67,10 @@ import com.reminders.app.ui.components.ConfirmDialog
 import com.reminders.app.ui.components.EyeIcon
 import com.reminders.app.ui.components.Fab
 import com.reminders.app.ui.components.IconSlot
+import com.reminders.app.ui.components.ListGlyph
 import com.reminders.app.ui.components.PillActions
 import com.reminders.app.ui.components.PillButton
 import com.reminders.app.ui.components.ReminderRow
-import com.reminders.app.ui.components.SectionLabel
 import com.reminders.app.ui.components.SelectIcon
 import com.reminders.app.ui.components.SheetHost
 import com.reminders.app.ui.components.SortIcon
@@ -71,7 +80,14 @@ import com.reminders.app.ui.reminder.ReminderSheet
 import com.reminders.app.ui.reminder.ReminderSheetTarget
 import com.reminders.app.ui.theme.AppTheme
 import com.reminders.app.ui.theme.AppType
+import com.reminders.app.ui.util.Formats
+import com.reminders.app.ui.util.nextWholeHour
 import kotlinx.coroutines.launch
+import java.time.DayOfWeek
+import java.time.LocalDate
+import java.time.LocalTime
+import java.time.ZoneId
+import java.time.temporal.TemporalAdjusters
 
 @Composable
 fun ListDetailScreen(
@@ -79,6 +95,7 @@ fun ListDetailScreen(
     appViewModel: AppViewModel,
     listId: Long,
     navigator: Navigator,
+    startQuickAdd: Boolean = false,
 ) {
     val vm: ListDetailViewModel = viewModel(key = "list-$listId") { ListDetailViewModel(container.repository, listId) }
     val list by vm.list.collectAsStateWithLifecycle()
@@ -102,13 +119,50 @@ fun ListDetailScreen(
     val active = reminders.filter { !it.isCompleted }
     val completed = reminders.filter { it.isCompleted }
     val showCompleted = list?.showCompleted == true
+    val listState = rememberLazyListState()
+    val keyboard = LocalSoftwareKeyboardController.current
+    var quickAdd by rememberSaveable { mutableStateOf(startQuickAdd) }
+    var quickText by rememberSaveable { mutableStateOf("") }
+    var quickDate by rememberSaveable { mutableStateOf<LocalDate?>(null) }
+    var quickTime by rememberSaveable { mutableStateOf<LocalTime?>(null) }
+    var quickListId by rememberSaveable { mutableStateOf<Long?>(null) }
+    val quickZone = remember { ZoneId.systemDefault() }
+    val today = remember { LocalDate.now() }
+
+    fun commitQuickAdd(): Boolean {
+        val title = quickText.trim()
+        if (title.isEmpty()) return false
+        val draft = ReminderDraft(title = title, listId = quickListId ?: listId, date = quickDate, time = quickTime)
+        scope.launch { container.repository.saveReminder(draft, null) }
+        quickText = ""
+        return true
+    }
+
+    fun finishQuickAdd() {
+        commitQuickAdd()
+        quickAdd = false
+        quickDate = null
+        quickTime = null
+        quickListId = null
+        keyboard?.hide()
+    }
+
+    BackHandler(enabled = quickAdd) { finishQuickAdd() }
+    LaunchedEffect(quickAdd) {
+        if (quickAdd) {
+            val total = listState.layoutInfo.totalItemsCount
+            if (total > 0) listState.animateScrollToItem(total - 1)
+        }
+    }
 
     fun toggleSelection(id: Long) {
         if (selected.contains(id)) selected.remove(id) else selected.add(id)
     }
 
     Box(Modifier.fillMaxSize()) {
-        Column(Modifier.fillMaxSize().statusBarsPadding()) {
+        val bottomInsets =
+            if (quickAdd) Modifier.windowInsetsPadding(WindowInsets.navigationBars.union(WindowInsets.ime)) else Modifier
+        Column(Modifier.fillMaxSize().statusBarsPadding().then(bottomInsets)) {
             Row(
                 Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
@@ -166,7 +220,11 @@ fun ListDetailScreen(
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
             )
-            LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(bottom = 96.dp)) {
+            LazyColumn(
+                state = listState,
+                modifier = Modifier.weight(1f),
+                contentPadding = PaddingValues(bottom = if (quickAdd) 16.dp else 96.dp),
+            ) {
                 items(active, key = { it.id }) { reminder ->
                     ReminderRow(
                         reminder = reminder,
@@ -182,7 +240,29 @@ fun ListDetailScreen(
                     )
                 }
                 if (showCompleted && completed.isNotEmpty()) {
-                    item { SectionLabel("Completed") }
+                    item {
+                        Row(
+                            Modifier.fillMaxWidth().padding(start = 16.dp, end = 8.dp, top = 8.dp, bottom = 4.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text(
+                                "${completed.size} Completed",
+                                style = AppType.subheadline,
+                                color = colors.textSecondary,
+                                modifier = Modifier.weight(1f),
+                            )
+                            Text(
+                                "Clear",
+                                style = AppType.subheadline,
+                                color = colors.accent,
+                                modifier = Modifier.clickable(
+                                    onClick = { scope.launch { vm.deleteReminders(completed.map { it.id }) } },
+                                    indication = null,
+                                    interactionSource = null,
+                                ).padding(8.dp),
+                            )
+                        }
+                    }
                     items(completed, key = { it.id }) { reminder ->
                         ReminderRow(
                             reminder = reminder,
@@ -218,10 +298,55 @@ fun ListDetailScreen(
                 )
             }
         }
-        if (!selecting) {
+        if (quickAdd) {
+            val now = remember { System.currentTimeMillis() }
+            val quickList = lists.firstOrNull { it.id == (quickListId ?: listId) }
+            val weekend = today.with(TemporalAdjusters.nextOrSame(DayOfWeek.SATURDAY))
+            QuickAddBar(
+                text = quickText,
+                onTextChange = { quickText = it },
+                listName = quickList?.name ?: list?.name.orEmpty(),
+                listColor = AppTheme.listColor(quickList?.color ?: list?.color ?: ListColor.GREEN),
+                dateLabel = quickDate?.let { Formats.dateText(it, now, quickZone) } ?: "Date",
+                timeLabel = quickTime?.let { Formats.timeText(it.atDate(today).atZone(quickZone).toInstant().toEpochMilli(), quickZone) } ?: "Time",
+                dateOptions = listOf(
+                    Triple("None", quickDate == null, { quickDate = null; quickTime = null }),
+                    Triple("Today", quickDate == today, { quickDate = today }),
+                    Triple("Tomorrow", quickDate == today.plusDays(1), { quickDate = today.plusDays(1) }),
+                    Triple("Weekend", quickDate == weekend, { quickDate = weekend }),
+                ),
+                listOptions = lists.map { option ->
+                    ActionMenuItem(
+                        label = option.name,
+                        onClick = { quickListId = option.id },
+                        icon = { ListGlyph(AppTheme.listColor(option.color), 24.dp) },
+                        trailing = if (option.id == (quickListId ?: listId)) ({
+                            Icon(Icons.Default.Check, contentDescription = null, tint = colors.accent, modifier = Modifier.size(20.dp))
+                        }) else null,
+                    )
+                },
+                onToggleTime = {
+                    if (quickTime == null) {
+                        quickTime = nextWholeHour()
+                        if (quickDate == null) quickDate = today
+                    } else {
+                        quickTime = null
+                    }
+                },
+                onDetails = {
+                    val prefill = quickText.trim()
+                    quickText = ""
+                    quickAdd = false
+                    keyboard?.hide()
+                    sheet = ReminderSheetTarget.New(listId, prefill)
+                },
+                onDone = { if (!commitQuickAdd()) finishQuickAdd() },
+            )
+        }
+        if (!selecting && !quickAdd) {
             Fab(
                 color = listColor,
-                onClick = { sheet = ReminderSheetTarget.New(listId) },
+                onClick = { quickAdd = true },
                 modifier = Modifier
                     .align(Alignment.BottomEnd)
                     .padding(end = 24.dp, bottom = 24.dp)

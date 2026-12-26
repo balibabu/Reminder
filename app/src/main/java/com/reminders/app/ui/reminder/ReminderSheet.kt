@@ -54,6 +54,7 @@ import com.reminders.app.ui.components.WheelPicker
 import com.reminders.app.ui.theme.AppTheme
 import com.reminders.app.ui.theme.AppType
 import com.reminders.app.ui.util.Formats
+import com.reminders.app.ui.util.nextWholeHour
 import kotlinx.coroutines.launch
 import java.time.Instant
 import java.time.LocalDate
@@ -62,7 +63,7 @@ import java.time.YearMonth
 import java.time.ZoneId
 
 sealed interface ReminderSheetTarget : java.io.Serializable {
-    data class New(val listId: Long) : ReminderSheetTarget
+    data class New(val listId: Long, val prefill: String = "") : ReminderSheetTarget
     data class Edit(val reminderId: Long) : ReminderSheetTarget
 }
 
@@ -75,9 +76,8 @@ fun ReminderSheet(
 ) {
     var draft by rememberSaveable { mutableStateOf<ReminderDraft?>(null) }
     LaunchedEffect(target) {
-        if (draft != null) return@LaunchedEffect
         draft = when (target) {
-            is ReminderSheetTarget.New -> ReminderDraft.newIn(target.listId)
+            is ReminderSheetTarget.New -> ReminderDraft.newIn(target.listId).copy(title = target.prefill)
             is ReminderSheetTarget.Edit ->
                 container.repository.getReminder(target.reminderId)
                     ?.let { ReminderDraft.from(it, ZoneId.systemDefault()) }
@@ -208,33 +208,35 @@ private fun ReminderSheetContent(
                 )
             }
         }
-        Spacer(Modifier.height(16.dp))
-        Card(Modifier.padding(horizontal = 16.dp), background = colors.sheetCard) {
-            Box {
-                ValueRow(
-                    title = "Repeat",
-                    value = Repeat.label(draft.repeat),
-                    onClick = { repeatMenu = true },
-                    icon = { RepeatIcon(colors.textSecondary, size = 22.dp) },
-                    showChevron = false,
-                    trailing = { SelectorIcon(colors.textSecondary) },
-                    valueColor = colors.textPrimary,
-                )
-                if (repeatMenu) {
-                    ActionMenu(
-                        items = (listOf<String?>(null) + Repeat.all).map { option ->
-                            ActionMenuItem(
-                                label = Repeat.label(option),
-                                onClick = { draft = draft.copy(repeat = option) },
-                                dismissOnClick = false,
-                                trailing = if (option == draft.repeat) ({
-                                    Icon(Icons.Default.Check, contentDescription = null, tint = colors.accent, modifier = Modifier.size(20.dp))
-                                }) else null,
-                            )
-                        },
-                        onDismiss = { repeatMenu = false },
-                        offset = menuOffset,
+        if (dateOn) {
+            Spacer(Modifier.height(16.dp))
+            Card(Modifier.padding(horizontal = 16.dp), background = colors.sheetCard) {
+                Box {
+                    ValueRow(
+                        title = "Repeat",
+                        value = Repeat.label(draft.repeat),
+                        onClick = { repeatMenu = true },
+                        icon = { RepeatIcon(colors.textSecondary, size = 22.dp) },
+                        showChevron = false,
+                        trailing = { SelectorIcon(colors.textSecondary) },
+                        valueColor = colors.textPrimary,
                     )
+                    if (repeatMenu) {
+                        ActionMenu(
+                            items = (listOf<String?>(null) + Repeat.all).map { option ->
+                                ActionMenuItem(
+                                    label = Repeat.label(option),
+                                    onClick = { draft = draft.copy(repeat = option) },
+                                    dismissOnClick = false,
+                                    trailing = if (option == draft.repeat) ({
+                                        Icon(Icons.Default.Check, contentDescription = null, tint = colors.accent, modifier = Modifier.size(20.dp))
+                                    }) else null,
+                                )
+                            },
+                            onDismiss = { repeatMenu = false },
+                            offset = menuOffset,
+                        )
+                    }
                 }
             }
         }
@@ -276,11 +278,6 @@ private fun ReminderSheetContent(
             onDismiss = { zonePicker = false },
         )
     }
-}
-
-private fun nextWholeHour(): LocalTime {
-    val now = LocalTime.now()
-    return if (now.minute == 0 && now.second == 0) now else now.plusHours(1).withMinute(0).withSecond(0).withNano(0)
 }
 
 @Composable
