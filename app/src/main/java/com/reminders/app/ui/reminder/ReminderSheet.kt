@@ -24,6 +24,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.activity.compose.BackHandler
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
@@ -40,6 +41,7 @@ import com.reminders.app.data.Repeat
 import com.reminders.app.ui.components.ActionMenu
 import com.reminders.app.ui.components.ActionMenuItem
 import com.reminders.app.ui.components.Card
+import com.reminders.app.ui.components.ConfirmDialog
 import com.reminders.app.ui.components.ClockIcon
 import com.reminders.app.ui.components.Field
 import com.reminders.app.ui.components.ListGlyph
@@ -115,6 +117,8 @@ private fun ReminderSheetContent(
     val today = remember { LocalDate.now() }
     var month by remember { mutableStateOf(YearMonth.from(draft.date ?: today)) }
     var repeatMenu by remember { mutableStateOf(false) }
+    var repeatDialog by remember { mutableStateOf(false) }
+    var discard by remember { mutableStateOf(false) }
     var listMenu by remember { mutableStateOf(false) }
     var calendarOpen by rememberSaveable { mutableStateOf(initial.hasDate && !initial.hasTime) }
     var timeOpen by rememberSaveable { mutableStateOf(initial.hasTime) }
@@ -124,6 +128,11 @@ private fun ReminderSheetContent(
     }
     val dateOn = draft.hasDate
     val timeOn = draft.hasTime
+
+    fun requestClose() {
+        if (draft != initial) discard = true else onClose()
+    }
+    BackHandler { requestClose() }
 
     fun setTime(on: Boolean) {
         draft = if (on) {
@@ -142,7 +151,7 @@ private fun ReminderSheetContent(
 
     SheetScaffold(
         title = if (isEdit) "Edit Reminder" else "New Reminder",
-        onClose = onClose,
+        onClose = { requestClose() },
         onConfirm = {
             scope.launch {
                 onSave(draft)
@@ -246,7 +255,16 @@ private fun ReminderSheetContent(
                                         Icon(Icons.Default.Check, contentDescription = null, tint = colors.accent, modifier = Modifier.size(20.dp))
                                     }) else null,
                                 )
-                            },
+                            } + ActionMenuItem(
+                                label = "Custom…",
+                                onClick = {
+                                    repeatMenu = false
+                                    repeatDialog = true
+                                },
+                                trailing = if (Repeat.parse(draft.repeat)?.second?.let { it > 1 } == true) ({
+                                    Icon(Icons.Default.Check, contentDescription = null, tint = colors.accent, modifier = Modifier.size(20.dp))
+                                }) else null,
+                            ),
                             onDismiss = { repeatMenu = false },
                             offset = menuOffset,
                         )
@@ -281,5 +299,27 @@ private fun ReminderSheetContent(
                 }
             }
         }
+    }
+    if (repeatDialog) {
+        RepeatCustomDialog(
+            initial = Repeat.parse(draft.repeat),
+            onDismiss = { repeatDialog = false },
+            onConfirm = { unit, interval ->
+                draft = draft.copy(repeat = Repeat.encode(unit, interval))
+                repeatDialog = false
+            },
+        )
+    }
+    if (discard) {
+        ConfirmDialog(
+            title = "Discard Changes?",
+            message = "The changes you made to this reminder will be lost.",
+            confirmText = "Discard",
+            onConfirm = {
+                discard = false
+                onClose()
+            },
+            onDismiss = { discard = false },
+        )
     }
 }

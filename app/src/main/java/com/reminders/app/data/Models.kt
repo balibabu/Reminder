@@ -28,13 +28,27 @@ object Repeat {
     const val YEARLY = "YEARLY"
 
     val all = listOf(DAILY, WEEKLY, MONTHLY, YEARLY)
+    val units = listOf(DAILY to "Day", WEEKLY to "Week", MONTHLY to "Month", YEARLY to "Year")
 
-    fun label(repeat: String?): String = when (repeat) {
-        DAILY -> "Daily"
-        WEEKLY -> "Weekly"
-        MONTHLY -> "Monthly"
-        YEARLY -> "Yearly"
-        else -> "Never"
+    fun encode(unit: String, interval: Int): String = if (interval <= 1) unit else "$unit:$interval"
+
+    fun parse(repeat: String?): Pair<String, Int>? {
+        if (repeat == null) return null
+        val unit = repeat.substringBefore(':')
+        if (unit !in all) return null
+        val interval = repeat.substringAfter(':', "1").toIntOrNull() ?: 1
+        return unit to interval.coerceAtLeast(1)
+    }
+
+    fun label(repeat: String?): String {
+        val (unit, interval) = parse(repeat) ?: return "Never"
+        val (singular, plural) = when (unit) {
+            DAILY -> "Daily" to "Days"
+            WEEKLY -> "Weekly" to "Weeks"
+            MONTHLY -> "Monthly" to "Months"
+            else -> "Yearly" to "Years"
+        }
+        return if (interval <= 1) singular else "Every $interval $plural"
     }
 }
 
@@ -46,6 +60,11 @@ enum class ListColor(val dark: Long, val light: Long) {
     BLUE(0xFF0A84FF, 0xFF007AFF),
     PURPLE(0xFFBF5AF2, 0xFFAF52DE),
     TAN(0xFFAC8E68, 0xFFA2845E),
+    PINK(0xFFFF375F, 0xFFFF2D55),
+    TEAL(0xFF64D2FF, 0xFF30B0C7),
+    INDIGO(0xFF5E5CE6, 0xFF5856D6),
+    MINT(0xFF66D4CF, 0xFF00C7BE),
+    GRAY(0xFF8E8E93, 0xFF8E8E93),
 }
 
 @Entity(tableName = "lists")

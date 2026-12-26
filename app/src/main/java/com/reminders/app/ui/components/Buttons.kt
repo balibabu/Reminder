@@ -85,6 +85,7 @@ fun PillButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
+    background: Color = AppTheme.colors.button,
 ) {
     val interaction = remember { MutableInteractionSource() }
     CompositionLocalProvider(LocalContentColor provides AppTheme.colors.textPrimary) {
@@ -93,7 +94,7 @@ fun PillButton(
                 .height(44.dp)
                 .pressScale(interaction)
                 .clip(RoundedCornerShape(22.dp))
-                .background(AppTheme.colors.button)
+                .background(background)
                 .clickable(enabled = enabled, onClick = onClick, indication = null, interactionSource = interaction)
                 .padding(horizontal = 20.dp),
             verticalAlignment = Alignment.CenterVertically,

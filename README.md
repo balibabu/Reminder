@@ -33,7 +33,7 @@ The home screen has four smart lists that update live across all lists: **Today*
 
 ## Adding reminders
 
-Tap **+** to open the full editor (title, notes, date, time, repeat, list). The time control works without scrolling: tap the hour or minute to type it, or use the arrows (hold for 5-minute steps); hour and minute never affect each other. On the My Lists screen, **+** adds to your first list.
+Tap **+** to open the full editor (title, notes, date, time, repeat, list). The time control works without scrolling: tap the hour or minute to type it, or use the arrows (hold for 5-minute steps); hour and minute never affect each other. **Repeat → Custom…** sets any interval (every 3 days, every 2 weeks, every 6 months…). Closing the editor with unsaved changes asks before discarding; tapping outside the sheet never closes it. Lists come in twelve colours. On the My Lists screen, **+** adds to your first list.
 
 ## Testing a reminder quickly
 

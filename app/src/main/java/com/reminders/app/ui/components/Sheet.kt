@@ -8,7 +8,6 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -85,7 +84,7 @@ fun <T> SheetHost(
         exit = slideOutVertically(targetOffsetY = { it }) + fadeOut(),
     ) {
         Box(Modifier.fillMaxSize()) {
-            Box(Modifier.fillMaxSize().background(AppTheme.colors.scrim).clickable(onClick = onClose))
+            Box(Modifier.fillMaxSize().background(AppTheme.colors.scrim))
             retained?.let { key(opening) { content(it) } }
         }
     }
