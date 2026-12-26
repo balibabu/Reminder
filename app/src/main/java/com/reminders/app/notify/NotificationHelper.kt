@@ -1,6 +1,7 @@
 package com.reminders.app.notify
 
 import android.Manifest
+import android.content.Intent
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
@@ -10,7 +11,6 @@ import android.content.res.Configuration
 import android.media.AudioAttributes
 import android.media.RingtoneManager
 import android.os.Build
-import androidx.annotation.SuppressLint
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
@@ -48,7 +48,6 @@ class NotificationHelper(private val context: Context) {
         Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
             ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
 
-    @SuppressLint("MissingPermission")
     fun show(reminder: Reminder, list: ReminderList?) {
         if (!canNotify()) return
         ensureChannel()

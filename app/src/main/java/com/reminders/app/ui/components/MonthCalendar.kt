@@ -47,7 +47,7 @@ fun MonthCalendar(
         ) {
             Row(Modifier.clickable(onClick = { onSelectMonth(YearMonth.from(today)) }, indication = null, interactionSource = null)) {
                 Text(
-                    "${month.month.get(JavaTextStyle.FULL, locale)} ${month.year}",
+                    "${month.month.getDisplayName(JavaTextStyle.FULL, locale)} ${month.year}",
                     style = AppType.headline,
                     color = colors.textPrimary,
                 )
@@ -74,7 +74,7 @@ fun MonthCalendar(
             repeat(7) {
                 Box(Modifier.weight(1f).height(24.dp), contentAlignment = Alignment.Center) {
                     Text(
-                        dow.get(JavaTextStyle.NARROW, locale).uppercase(locale),
+                        dow.getDisplayName(JavaTextStyle.SHORT, locale).uppercase(locale),
                         style = AppType.weekday,
                         color = colors.textSecondary,
                     )

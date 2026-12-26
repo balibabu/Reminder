@@ -144,6 +144,7 @@ fun ValueRow(
     trailing: (@Composable () -> Unit)? = null,
     modifier: Modifier = Modifier,
     showChevron: Boolean = true,
+    valueColor: Color? = null,
 ) {
     val colors = AppTheme.colors
     Row(
@@ -157,7 +158,7 @@ fun ValueRow(
         Box(Modifier.size(24.dp), contentAlignment = Alignment.Center) { icon() }
         Spacer(Modifier.width(20.dp))
         Text(title, style = AppType.body, color = colors.textPrimary, modifier = Modifier.weight(1f))
-        Text(value, style = AppType.body, color = colors.textSecondary)
+        Text(value, style = AppType.body, color = valueColor ?: colors.textSecondary)
         if (trailing != null) {
             Spacer(Modifier.width(6.dp))
             trailing()

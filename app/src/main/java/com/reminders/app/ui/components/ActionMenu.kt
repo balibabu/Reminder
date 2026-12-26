@@ -21,6 +21,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
@@ -48,9 +50,10 @@ fun ActionMenu(
     width: Dp = 250.dp,
 ) {
     val colors = AppTheme.colors
+    val offsetPx = with(LocalDensity.current) { IntOffset(offset.x.roundToPx(), offset.y.roundToPx()) }
     Popup(
         alignment = Alignment.TopEnd,
-        offset = offset,
+        offset = offsetPx,
         onDismissRequest = onDismiss,
         properties = PopupProperties(focusable = true),
     ) {

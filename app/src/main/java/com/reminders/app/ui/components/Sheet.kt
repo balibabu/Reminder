@@ -29,6 +29,8 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
@@ -37,6 +39,7 @@ import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -183,8 +186,13 @@ fun SearchPill(
     onValueChange: (String) -> Unit,
     onClear: () -> Unit,
     modifier: Modifier = Modifier,
+    autoFocus: Boolean = false,
 ) {
     val colors = AppTheme.colors
+    val focusRequester = remember { FocusRequester() }
+    LaunchedEffect(Unit) {
+        if (autoFocus) focusRequester.requestFocus()
+    }
     Row(
         modifier
             .height(44.dp)
@@ -195,7 +203,7 @@ fun SearchPill(
     ) {
         Icon(Icons.Default.Search, contentDescription = null, tint = colors.textSecondary, modifier = Modifier.size(20.dp))
         Spacer(Modifier.width(8.dp))
-        Field(value, onValueChange, "Search", Modifier.weight(1f), imeAction = ImeAction.Search)
+        Field(value, onValueChange, "Search", Modifier.weight(1f).focusRequester(focusRequester), imeAction = ImeAction.Search)
         if (value.isNotEmpty()) {
             Spacer(Modifier.width(4.dp))
             CircleButton(onClick = onClear, size = 28.dp, background = colors.textSecondary.copy(alpha = 0.3f)) {
