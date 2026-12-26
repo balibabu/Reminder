@@ -42,7 +42,6 @@ import com.reminders.app.ui.components.ActionMenuItem
 import com.reminders.app.ui.components.Card
 import com.reminders.app.ui.components.ClockIcon
 import com.reminders.app.ui.components.Field
-import com.reminders.app.ui.components.GlobeIcon
 import com.reminders.app.ui.components.ListGlyph
 import com.reminders.app.ui.components.MonthCalendar
 import com.reminders.app.ui.components.RepeatIcon
@@ -117,7 +116,6 @@ private fun ReminderSheetContent(
     var month by remember { mutableStateOf(YearMonth.from(draft.date ?: today)) }
     var repeatMenu by remember { mutableStateOf(false) }
     var listMenu by remember { mutableStateOf(false) }
-    var zonePicker by remember { mutableStateOf(false) }
     var calendarOpen by rememberSaveable { mutableStateOf(initial.hasDate && !initial.hasTime) }
     var timeOpen by rememberSaveable { mutableStateOf(initial.hasTime) }
     val titleFocus = remember { FocusRequester() }
@@ -220,13 +218,6 @@ private fun ReminderSheetContent(
             if (timeOn && timeOpen) {
                 RowDivider(startIndent = 60.dp)
                 TimeControls(time = draft.time, onChange = { draft = draft.copy(time = it) }, modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp))
-                RowDivider(startIndent = 60.dp)
-                ValueRow(
-                    title = "Time Zone",
-                    value = Formats.zoneLabel(draft.zoneId),
-                    onClick = { zonePicker = true },
-                    icon = { GlobeIcon(colors.textSecondary, size = 22.dp) },
-                )
             }
         }
         if (dateOn) {
@@ -290,15 +281,5 @@ private fun ReminderSheetContent(
                 }
             }
         }
-    }
-    if (zonePicker) {
-        TimeZonePicker(
-            current = draft.zoneId,
-            onSelect = {
-                draft = draft.copy(zoneId = it.id)
-                zonePicker = false
-            },
-            onDismiss = { zonePicker = false },
-        )
     }
 }

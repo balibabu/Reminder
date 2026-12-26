@@ -4,6 +4,7 @@ import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
@@ -58,6 +59,7 @@ fun CircleButton(
     size: Dp = 44.dp,
     background: Color = AppTheme.colors.button,
     enabled: Boolean = true,
+    outline: Boolean = false,
     content: @Composable BoxScope.() -> Unit,
 ) {
     val tint = if (enabled) AppTheme.colors.textPrimary else AppTheme.colors.textTertiary
@@ -69,6 +71,7 @@ fun CircleButton(
                 .pressScale(interaction)
                 .clip(CircleShape)
                 .background(background)
+                .then(if (outline) Modifier.border(1.dp, AppTheme.colors.textPrimary.copy(alpha = 0.1f), CircleShape) else Modifier)
                 .clickable(enabled = enabled, onClick = onClick, indication = null, interactionSource = interaction),
             contentAlignment = Alignment.Center,
             content = content,

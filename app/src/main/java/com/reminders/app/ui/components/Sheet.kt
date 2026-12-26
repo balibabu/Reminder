@@ -107,13 +107,13 @@ fun SheetScaffold(
         Modifier
             .fillMaxSize()
             .padding(top = statusBarTop)
-            .clip(RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp))
+            .clip(RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp))
             .background(colors.sheetBackground)
             .windowInsetsPadding(WindowInsets.ime)
             .windowInsetsPadding(WindowInsets.navigationBars),
     ) {
-        Box(Modifier.fillMaxWidth().height(52.dp).padding(horizontal = 16.dp)) {
-            CircleButton(onClick = onClose, modifier = Modifier.align(Alignment.CenterStart)) {
+        Box(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 8.dp).height(44.dp)) {
+            CircleButton(onClick = onClose, modifier = Modifier.align(Alignment.CenterStart), outline = true) {
                 Icon(Icons.Default.Close, contentDescription = "Close", tint = colors.textPrimary, modifier = Modifier.size(22.dp))
             }
             Text(
@@ -129,6 +129,7 @@ fun SheetScaffold(
                     modifier = Modifier.align(Alignment.CenterEnd),
                     background = confirmBackground,
                     enabled = confirmEnabled,
+                    outline = true,
                 ) {
                     Icon(
                         Icons.Default.Check,
