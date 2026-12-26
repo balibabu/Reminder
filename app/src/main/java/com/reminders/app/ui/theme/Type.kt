@@ -64,6 +64,13 @@ object AppType {
         fontSize = 15.sp,
         lineHeight = 20.sp,
     )
+    val label = TextStyle(
+        fontFamily = AppFonts.inter,
+        fontWeight = FontWeight.SemiBold,
+        fontSize = 13.sp,
+        lineHeight = 18.sp,
+        letterSpacing = 0.8.sp,
+    )
     val footnote = TextStyle(
         fontFamily = AppFonts.inter,
         fontWeight = FontWeight.Normal,

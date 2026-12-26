@@ -18,6 +18,14 @@ class FormatsTest {
         ZonedDateTime.of(LocalDate.parse(date), LocalTime.parse(time), zone).toInstant().toEpochMilli()
 
     @Test
+    fun sheetDateTextUsesRelativeDaysAndFullWeekdayOtherwise() {
+        val now = at("2026-12-26", "09:52")
+        assertEquals("Today", Formats.sheetDateText(LocalDate.parse("2026-12-26"), now, zone, us))
+        assertEquals("Tomorrow", Formats.sheetDateText(LocalDate.parse("2026-12-27"), now, zone, us))
+        assertEquals("Wednesday, 30 December 2026", Formats.sheetDateText(LocalDate.parse("2026-12-30"), now, zone, us))
+    }
+
+    @Test
     fun dueTextCombinesRelativeDateAndTime() {
         val now = at("2026-12-26", "09:52")
         assertEquals("Tomorrow, 9:00 AM", Formats.dueText(at("2026-12-27", "09:00"), true, zone, now, us))

@@ -27,6 +27,10 @@ Do not *force stop* the app in system settings: Android cancels all alarms for a
 * All alarms are rescheduled on boot (also before first unlock, via a device-protected database), app update, time or time-zone change, and when the exact-alarm permission changes. A WorkManager job re-syncs every 6 hours as a safety net.
 * All-day reminders (date without time) have no alarm and show as overdue after their day passes.
 
+## Smart Lists
+
+The home screen has four smart lists that update live across all lists: **Today** (due today, including overdue), **Scheduled** (anything with a date), **All** and **Completed**. Rows inside them support the same swipe actions as regular lists.
+
 ## Adding reminders
 
 Tap **+** (in any list or on the My Lists screen) and type: the reminder is added to the list as soon as you press return, and the field stays ready for the next one. The small toolbar under the field sets a date (Today / Tomorrow / Weekend), a time and the list without leaving the keyboard; the ⌃ button opens the full editor with the title prefilled. Tap ⌃ or the circle when the field is empty, or press back, to finish.
@@ -76,4 +80,4 @@ The UI uses [Inter](https://github.com/rsms/inter) (SIL Open Font License, see `
 ## Known gaps
 
 * No snooze, no sub-tasks/priority/flag columns, no print.
-* No app widget yet.
+* No app widget yet, no snooze, no end-repeat date.

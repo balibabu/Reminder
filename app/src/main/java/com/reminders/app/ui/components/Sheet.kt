@@ -2,6 +2,7 @@ package com.reminders.app.ui.components
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
@@ -122,15 +123,17 @@ fun SheetScaffold(
                 modifier = Modifier.align(Alignment.Center),
             )
             if (showConfirm) {
+                val confirmBackground by animateColorAsState(if (confirmEnabled) colors.accent else colors.button, label = "confirmBg")
                 CircleButton(
                     onClick = onConfirm,
                     modifier = Modifier.align(Alignment.CenterEnd),
+                    background = confirmBackground,
                     enabled = confirmEnabled,
                 ) {
                     Icon(
                         Icons.Default.Check,
                         contentDescription = "Done",
-                        tint = if (confirmEnabled) colors.textPrimary else colors.textTertiary,
+                        tint = if (confirmEnabled) Color.White else colors.textTertiary,
                         modifier = Modifier.size(24.dp),
                     )
                 }

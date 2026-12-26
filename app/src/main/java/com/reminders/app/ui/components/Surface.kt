@@ -62,10 +62,10 @@ fun RowDivider(modifier: Modifier = Modifier, startIndent: Dp = 0.dp, endIndent:
 @Composable
 fun SectionHeader(text: String, modifier: Modifier = Modifier) {
     Text(
-        text,
-        style = AppType.title2,
-        color = AppTheme.colors.textPrimary,
-        modifier = modifier.padding(horizontal = 32.dp, vertical = 8.dp),
+        text.uppercase(),
+        style = AppType.label,
+        color = AppTheme.colors.textSecondary,
+        modifier = modifier.padding(start = 36.dp, end = 32.dp, top = 22.dp, bottom = 6.dp),
     )
 }
 

@@ -1,7 +1,12 @@
 package com.reminders.app.ui.components
 
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Row
@@ -18,16 +23,33 @@ import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.reminders.app.ui.theme.AppTheme
 import com.reminders.app.ui.theme.AppType
+
+@Composable
+fun Modifier.pressScale(interaction: MutableInteractionSource): Modifier {
+    val pressed by interaction.collectIsPressedAsState()
+    val scale by animateFloatAsState(
+        targetValue = if (pressed) 0.9f else 1f,
+        animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMediumLow),
+        label = "pressScale",
+    )
+    return graphicsLayer {
+        scaleX = scale
+        scaleY = scale
+    }
+}
 
 @Composable
 fun CircleButton(
@@ -39,13 +61,15 @@ fun CircleButton(
     content: @Composable BoxScope.() -> Unit,
 ) {
     val tint = if (enabled) AppTheme.colors.textPrimary else AppTheme.colors.textTertiary
+    val interaction = remember { MutableInteractionSource() }
     CompositionLocalProvider(LocalContentColor provides tint) {
         Box(
             modifier
                 .size(size)
+                .pressScale(interaction)
                 .clip(CircleShape)
                 .background(background)
-                .clickable(enabled = enabled, onClick = onClick, indication = null, interactionSource = null),
+                .clickable(enabled = enabled, onClick = onClick, indication = null, interactionSource = interaction),
             contentAlignment = Alignment.Center,
             content = content,
         )
@@ -59,13 +83,15 @@ fun PillButton(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
 ) {
+    val interaction = remember { MutableInteractionSource() }
     CompositionLocalProvider(LocalContentColor provides AppTheme.colors.textPrimary) {
         Row(
             modifier
                 .height(44.dp)
+                .pressScale(interaction)
                 .clip(RoundedCornerShape(22.dp))
                 .background(AppTheme.colors.button)
-                .clickable(enabled = enabled, onClick = onClick, indication = null, interactionSource = null)
+                .clickable(enabled = enabled, onClick = onClick, indication = null, interactionSource = interaction)
                 .padding(horizontal = 20.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -99,13 +125,38 @@ fun IconSlot(
     width: Dp = 44.dp,
     content: @Composable BoxScope.() -> Unit,
 ) {
+    val interaction = remember { MutableInteractionSource() }
     Box(
         modifier
             .size(width, 44.dp)
-            .clickable(onClick = onClick, indication = null, interactionSource = null),
+            .pressScale(interaction)
+            .clickable(onClick = onClick, indication = null, interactionSource = interaction),
         contentAlignment = Alignment.Center,
         content = content,
     )
+}
+
+@Composable
+fun ActionPill(
+    text: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    background: Color = AppTheme.colors.actionButton,
+    contentColor: Color = AppTheme.colors.textPrimary,
+) {
+    val interaction = remember { MutableInteractionSource() }
+    Box(
+        modifier
+            .height(36.dp)
+            .pressScale(interaction)
+            .clip(RoundedCornerShape(10.dp))
+            .background(background)
+            .clickable(onClick = onClick, indication = null, interactionSource = interaction)
+            .padding(horizontal = 14.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(text, style = AppType.subheadline, color = contentColor, fontWeight = FontWeight.SemiBold)
+    }
 }
 
 @Composable
@@ -113,17 +164,19 @@ fun Fab(
     color: Color,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    size: Dp = 48.dp,
+    size: Dp = 56.dp,
 ) {
+    val interaction = remember { MutableInteractionSource() }
     Box(
         modifier
             .size(size)
-            .shadow(8.dp, CircleShape)
+            .pressScale(interaction)
+            .shadow(6.dp, CircleShape, clip = false, ambientColor = Color.Black.copy(alpha = 0.4f), spotColor = Color.Black.copy(alpha = 0.5f))
             .clip(CircleShape)
             .background(color)
-            .clickable(onClick = onClick, indication = null, interactionSource = null),
+            .clickable(onClick = onClick, indication = null, interactionSource = interaction),
         contentAlignment = Alignment.Center,
     ) {
-        Icon(Icons.Default.Add, contentDescription = null, tint = Color.White, modifier = Modifier.size(28.dp))
+        Icon(Icons.Default.Add, contentDescription = null, tint = Color.White, modifier = Modifier.size(26.dp))
     }
 }

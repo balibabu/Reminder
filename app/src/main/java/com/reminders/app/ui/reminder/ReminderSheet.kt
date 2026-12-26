@@ -118,7 +118,7 @@ private fun ReminderSheetContent(
     var zonePicker by remember { mutableStateOf(false) }
     val dateOn = draft.hasDate
     val timeOn = draft.hasTime
-    val dateLabel = draft.date?.let { Formats.dateText(it, now, zone) }
+    val dateLabel = draft.date?.let { Formats.sheetDateText(it, now, zone) }
     val timeLabel = if (timeOn) draft.dueAt()?.let { Formats.timeText(it, zone) } else null
     val currentList = lists.firstOrNull { it.id == draft.listId }
     val menuOffset = DpOffset(0.dp, 52.dp)
@@ -155,7 +155,7 @@ private fun ReminderSheetContent(
                 )
             }
         }
-        SectionHeader("Date & Time", Modifier.padding(top = 8.dp))
+        SectionHeader("Date & Time")
         Card(Modifier.padding(horizontal = 16.dp), background = colors.sheetCard) {
             ToggleRow(
                 title = "Date",
@@ -237,7 +237,7 @@ private fun ReminderSheetContent(
                 }
             }
         }
-        SectionHeader("More Options", Modifier.padding(top = 16.dp))
+        SectionHeader("More Options")
         Card(Modifier.padding(horizontal = 16.dp), background = colors.sheetCard) {
             Box {
                 ValueRow(

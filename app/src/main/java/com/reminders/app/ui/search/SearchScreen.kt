@@ -13,6 +13,9 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -31,6 +34,7 @@ import com.reminders.app.data.ListColor
 import com.reminders.app.ui.Navigator
 import com.reminders.app.ui.SearchViewModel
 import com.reminders.app.ui.components.ChevronDirection
+import com.reminders.app.ui.components.EmptyState
 import com.reminders.app.ui.components.ChevronIcon
 import com.reminders.app.ui.components.CircleButton
 import com.reminders.app.ui.components.ReminderRow
@@ -80,7 +84,11 @@ fun SearchScreen(container: AppContainer, navigator: Navigator) {
         }
         if (query.isNotBlank() && results.isEmpty()) {
             Box(Modifier.fillMaxWidth().padding(top = 64.dp), contentAlignment = Alignment.Center) {
-                Text("No Results", style = AppType.body, color = colors.textSecondary)
+                EmptyState(
+                    title = "No Results",
+                    message = "No reminders match \"${query.trim()}\".",
+                    icon = { Icon(Icons.Default.Search, contentDescription = null, tint = colors.textSecondary, modifier = Modifier.size(32.dp)) },
+                )
             }
         }
         LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 96.dp)) {
@@ -91,7 +99,8 @@ fun SearchScreen(container: AppContainer, navigator: Navigator) {
                     listColor = AppTheme.listColor(list?.color ?: ListColor.BLUE),
                     subtitleOverride = list?.name,
                     onClick = { sheet = reminder.id },
-                    onComplete = { scope.launch { container.repository.setCompleted(listOf(reminder), true) } },
+                    onComplete = { scope.launch { container.repository.setCompleted(listOf(reminder), !reminder.isCompleted) } },
+                    onDetails = { sheet = reminder.id },
                 )
             }
         }

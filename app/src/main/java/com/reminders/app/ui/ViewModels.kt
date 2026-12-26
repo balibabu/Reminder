@@ -15,6 +15,8 @@ import com.reminders.app.data.ReminderRepository
 import com.reminders.app.data.SortMode
 import com.reminders.app.ui.setup.Reliability
 import com.reminders.app.ui.setup.ReliabilityState
+import com.reminders.app.ui.smart.SmartKind
+import com.reminders.app.ui.smart.SmartLists
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.flatMapLatest
@@ -37,6 +39,9 @@ class AppViewModel(
     private val appContext: Context,
 ) : ViewModel() {
     val lists: StateFlow<List<ReminderList>> = repository.observeLists()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    val allReminders: StateFlow<List<Reminder>> = repository.observeAllReminders()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     val counts: StateFlow<Map<Long, Int>> = repository.observeCounts()
@@ -112,4 +117,24 @@ class SearchViewModel(private val repository: ReminderRepository) : ViewModel() 
     }
 
     suspend fun getReminder(id: Long): Reminder? = repository.getReminder(id)
+}
+
+class SmartListViewModel(private val repository: ReminderRepository, private val kind: SmartKind) : ViewModel() {
+    private val tick = MutableStateFlow(0L)
+
+    val reminders: StateFlow<List<Reminder>> = combine(repository.observeAllReminders(), tick) { items, now ->
+        SmartLists.filter(items, kind, now, ZoneId.systemDefault())
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    init {
+        refresh()
+    }
+
+    fun refresh() {
+        tick.value = System.currentTimeMillis()
+    }
+
+    suspend fun setCompleted(items: List<Reminder>, completed: Boolean) = repository.setCompleted(items, completed)
+
+    suspend fun deleteReminder(reminder: Reminder) = repository.deleteReminder(reminder)
 }

@@ -24,11 +24,14 @@ import com.reminders.app.AppContainer
 import com.reminders.app.ui.listdetail.ListDetailScreen
 import com.reminders.app.ui.mylists.MyListsScreen
 import com.reminders.app.ui.search.SearchScreen
+import com.reminders.app.ui.smart.SmartKind
+import com.reminders.app.ui.smart.SmartListScreen
 import com.reminders.app.ui.theme.AppTheme
 
 sealed interface Screen {
     data object MyLists : Screen
     data class ListDetail(val listId: Long, val quickAdd: Boolean = false) : Screen
+    data class Smart(val kind: SmartKind) : Screen
     data object Search : Screen
 }
 
@@ -84,6 +87,7 @@ fun AppRoot(container: AppContainer, openListId: Long?, onOpenListConsumed: () -
             when (screen) {
                 Screen.MyLists -> MyListsScreen(appViewModel, navigator)
                 is Screen.ListDetail -> ListDetailScreen(container, appViewModel, screen.listId, navigator, screen.quickAdd)
+                is Screen.Smart -> SmartListScreen(container, appViewModel, screen.kind, navigator)
                 Screen.Search -> SearchScreen(container, navigator)
             }
         }

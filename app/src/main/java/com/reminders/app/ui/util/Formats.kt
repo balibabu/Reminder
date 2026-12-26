@@ -35,6 +35,16 @@ object Formats {
         }
     }
 
+    fun sheetDateText(date: LocalDate, now: Long, zone: ZoneId, locale: Locale = Locale.getDefault()): String {
+        val today = today(now, zone)
+        return when {
+            date == today -> "Today"
+            date == today.plusDays(1) -> "Tomorrow"
+            date == today.minusDays(1) -> "Yesterday"
+            else -> date.format(DateTimeFormatter.ofPattern("EEEE, d MMMM yyyy", locale))
+        }
+    }
+
     fun listDateText(date: LocalDate, now: Long, zone: ZoneId, locale: Locale = Locale.getDefault()): String {
         val today = today(now, zone)
         return when {

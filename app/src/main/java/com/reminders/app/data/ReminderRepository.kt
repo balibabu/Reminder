@@ -20,6 +20,8 @@ class ReminderRepository(
 
     fun observeReminders(listId: Long): Flow<List<Reminder>> = reminders.observeForList(listId)
 
+    fun observeAllReminders(): Flow<List<Reminder>> = reminders.observeAll()
+
     fun search(query: String): Flow<List<Reminder>> = reminders.search(query)
 
     suspend fun getReminder(id: Long): Reminder? = reminders.getById(id)

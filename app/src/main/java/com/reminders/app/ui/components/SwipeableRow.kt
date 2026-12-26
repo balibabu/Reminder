@@ -33,6 +33,7 @@ fun SwipeableRow(
     onSwipeRight: (() -> Unit)? = null,
     resetKey: Any? = null,
     leftActions: (@Composable BoxScope.() -> Unit)? = null,
+    rightHint: (@Composable BoxScope.(progress: Float) -> Unit)? = null,
     content: @Composable () -> Unit,
 ) {
     val offsetX = remember { Animatable(0f) }
@@ -70,6 +71,10 @@ fun SwipeableRow(
     BoxWithConstraints(modifier) {
         Box(Modifier.matchParentSize()) {
             leftActions?.invoke(this)
+            if (rightHint != null) {
+                val progress = (offsetX.value / (widthPx * 0.3f)).coerceIn(0f, 1f)
+                rightHint(progress)
+            }
         }
         Box(
             Modifier
