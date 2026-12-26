@@ -21,6 +21,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -60,7 +61,7 @@ import java.time.LocalTime
 import java.time.YearMonth
 import java.time.ZoneId
 
-sealed interface ReminderSheetTarget {
+sealed interface ReminderSheetTarget : java.io.Serializable {
     data class New(val listId: Long) : ReminderSheetTarget
     data class Edit(val reminderId: Long) : ReminderSheetTarget
 }
@@ -72,8 +73,9 @@ fun ReminderSheet(
     lists: List<ReminderList>,
     onClose: () -> Unit,
 ) {
-    var draft by remember { mutableStateOf<ReminderDraft?>(null) }
+    var draft by rememberSaveable { mutableStateOf<ReminderDraft?>(null) }
     LaunchedEffect(target) {
+        if (draft != null) return@LaunchedEffect
         draft = when (target) {
             is ReminderSheetTarget.New -> ReminderDraft.newIn(target.listId)
             is ReminderSheetTarget.Edit ->
@@ -109,7 +111,7 @@ private fun ReminderSheetContent(
 ) {
     val scope = rememberCoroutineScope()
     val colors = AppTheme.colors
-    var draft by remember { mutableStateOf(initial) }
+    var draft by rememberSaveable { mutableStateOf(initial) }
     val zone = remember(draft.zoneId) { Formats.zone(draft.zoneId) }
     val now = remember { System.currentTimeMillis() }
     val today = remember { LocalDate.now() }

@@ -18,6 +18,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.lifecycle.createSavedStateHandle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.reminders.app.AppContainer
 import com.reminders.app.ui.listdetail.ListDetailScreen
@@ -59,11 +60,9 @@ class Navigator(initial: List<Screen>) {
 
 @Composable
 fun AppRoot(container: AppContainer, openListId: Long?, onOpenListConsumed: () -> Unit) {
-    val navigator = remember {
-        Navigator(
-            if (openListId != null && openListId >= 0) listOf(Screen.MyLists, Screen.ListDetail(openListId)) else listOf(Screen.MyLists),
-        )
-    }
+    val navViewModel: NavViewModel = viewModel { NavViewModel(createSavedStateHandle(), openListId) }
+    val navigator = navViewModel.navigator
+    LaunchedEffect(navigator.stack.size, navigator.current) { navViewModel.save(navigator.stack) }
     LaunchedEffect(openListId) {
         if (openListId != null && openListId >= 0 && navigator.current != Screen.ListDetail(openListId)) {
             navigator.push(Screen.ListDetail(openListId))

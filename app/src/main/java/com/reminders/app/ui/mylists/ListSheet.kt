@@ -22,6 +22,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -51,8 +52,8 @@ fun ListSheet(
 ) {
     val scope = rememberCoroutineScope()
     val editing = target as? ListSheetTarget.Edit
-    var name by remember { mutableStateOf(editing?.list?.name ?: "") }
-    var color by remember { mutableStateOf(editing?.list?.color ?: ListColor.BLUE) }
+    var name by rememberSaveable { mutableStateOf(editing?.list?.name ?: "") }
+    var color by rememberSaveable { mutableStateOf(editing?.list?.color ?: ListColor.BLUE) }
     var confirmDelete by remember { mutableStateOf(false) }
 
     SheetScaffold(
@@ -140,7 +141,7 @@ private fun RowScope.ColorOption(color: ListColor, selected: Boolean, onClick: (
     Box(Modifier.weight(1f).height(56.dp), contentAlignment = Alignment.Center) {
         Box(
             Modifier
-                .size(if (selected) 48.dp else 36.dp)
+                .size(48.dp)
                 .then(if (selected) Modifier.border(2.dp, colors.selectedRing, CircleShape) else Modifier)
                 .padding(6.dp)
                 .clip(CircleShape)

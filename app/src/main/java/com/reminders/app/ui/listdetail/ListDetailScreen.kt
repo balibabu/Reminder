@@ -32,6 +32,7 @@ import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -92,9 +93,9 @@ fun ListDetailScreen(
     }
     var menu by remember { mutableStateOf(false) }
     var sortMenu by remember { mutableStateOf(false) }
-    var selecting by remember { mutableStateOf(false) }
+    var selecting by rememberSaveable { mutableStateOf(false) }
     val selected = remember { mutableStateListOf<Long>() }
-    var sheet by remember { mutableStateOf<ReminderSheetTarget?>(null) }
+    var sheet by rememberSaveable { mutableStateOf<ReminderSheetTarget?>(null) }
     var listInfo by remember { mutableStateOf(false) }
     var confirmDeleteList by remember { mutableStateOf(false) }
     var revealedId by remember { mutableStateOf<Long?>(null) }
@@ -235,7 +236,7 @@ fun ListDetailScreen(
         sheet = if (listInfo) list?.let { ListSheetTarget.Edit(it) } else null,
         onClose = { listInfo = false },
     ) { target ->
-        ListSheet(target = target, vm = appViewModel, navigator = navigator, onClose = { listInfo = false }, onDeleted = { navigator.pop() })
+        ListSheet(target = target, vm = appViewModel, navigator = navigator, onClose = { listInfo = false })
     }
     if (confirmDeleteList) {
         list?.let { target ->

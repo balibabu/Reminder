@@ -32,6 +32,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -64,7 +65,7 @@ import com.reminders.app.ui.theme.AppType
 import com.reminders.app.ui.util.startActivitySafely
 import kotlinx.coroutines.launch
 
-sealed interface ListSheetTarget {
+sealed interface ListSheetTarget : java.io.Serializable {
     data object New : ListSheetTarget
     data class Edit(val list: ReminderList) : ListSheetTarget
 }
@@ -78,7 +79,7 @@ fun MyListsScreen(vm: AppViewModel, navigator: Navigator) {
     val scope = rememberCoroutineScope()
     var editing by remember { mutableStateOf(false) }
     var revealedId by remember { mutableStateOf<Long?>(null) }
-    var sheet by remember { mutableStateOf<ListSheetTarget?>(null) }
+    var sheet by rememberSaveable { mutableStateOf<ListSheetTarget?>(null) }
     var pendingDelete by remember { mutableStateOf<ReminderList?>(null) }
     val notificationLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
         vm.refreshReliability()
@@ -128,7 +129,7 @@ fun MyListsScreen(vm: AppViewModel, navigator: Navigator) {
             }
             LazyColumn(
                 Modifier
-                    .weight(1f)
+                    .weight(1f, fill = false)
                     .padding(horizontal = 16.dp)
                     .navigationBarsPadding()
                     .clip(RoundedCornerShape(24.dp))

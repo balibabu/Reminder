@@ -19,6 +19,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -48,8 +49,8 @@ fun SearchScreen(container: AppContainer, navigator: Navigator) {
     val lists by vm.lists.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
     val colors = AppTheme.colors
-    var query by remember { mutableStateOf("") }
-    var sheet by remember { mutableStateOf<Long?>(null) }
+    var query by rememberSaveable { mutableStateOf("") }
+    var sheet by rememberSaveable { mutableStateOf<Long?>(null) }
     BackHandler(enabled = query.isNotEmpty(), onBack = {
         query = ""
         vm.setQuery("")

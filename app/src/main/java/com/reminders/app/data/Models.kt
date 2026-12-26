@@ -57,7 +57,7 @@ data class ReminderList(
     val sortMode: String = SortMode.MANUAL,
     val showCompleted: Boolean = false,
     val createdAt: Long = System.currentTimeMillis(),
-)
+) : java.io.Serializable
 
 @Entity(
     tableName = "reminders",
