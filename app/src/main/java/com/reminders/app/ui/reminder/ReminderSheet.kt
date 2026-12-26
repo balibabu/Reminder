@@ -25,6 +25,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.foundation.background
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.input.ImeAction
@@ -116,8 +118,22 @@ private fun ReminderSheetContent(
     var repeatMenu by remember { mutableStateOf(false) }
     var listMenu by remember { mutableStateOf(false) }
     var zonePicker by remember { mutableStateOf(false) }
+    var calendarOpen by rememberSaveable { mutableStateOf(initial.hasDate && !initial.hasTime) }
+    val titleFocus = remember { FocusRequester() }
+    LaunchedEffect(Unit) {
+        if (!isEdit) titleFocus.requestFocus()
+    }
     val dateOn = draft.hasDate
     val timeOn = draft.hasTime
+
+    fun setTime(on: Boolean) {
+        draft = if (on) {
+            calendarOpen = false
+            draft.copy(date = draft.date ?: today, time = nextWholeHour())
+        } else {
+            draft.copy(time = null)
+        }
+    }
     val dateLabel = draft.date?.let { Formats.sheetDateText(it, now, zone) }
     val timeLabel = if (timeOn) draft.dueAt()?.let { Formats.timeText(it, zone) } else null
     val currentList = lists.firstOrNull { it.id == draft.listId }
@@ -140,7 +156,7 @@ private fun ReminderSheetContent(
                     value = draft.title,
                     onValueChange = { draft = draft.copy(title = it) },
                     placeholder = "Title",
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier.fillMaxWidth().focusRequester(titleFocus),
                     textStyle = AppType.reminderTitle,
                     imeAction = ImeAction.Next,
                 )
@@ -163,22 +179,28 @@ private fun ReminderSheetContent(
                 checked = dateOn,
                 onCheckedChange = { on ->
                     if (on) {
-                        month = YearMonth.from(today)
-                        draft = draft.copy(date = today)
+                        month = YearMonth.from(draft.date ?: today)
+                        draft = draft.copy(date = draft.date ?: today)
+                        calendarOpen = true
                     } else {
+                        calendarOpen = false
                         draft = draft.copy(date = null, time = null)
                     }
                 },
+                onClick = { if (dateOn) calendarOpen = !calendarOpen },
                 icon = { Icon(Icons.Default.DateRange, contentDescription = null, tint = colors.textSecondary, modifier = Modifier.size(22.dp)) },
             )
-            if (dateOn) {
+            if (dateOn && calendarOpen) {
                 RowDivider(startIndent = 60.dp)
                 MonthCalendar(
                     month = month,
                     selected = draft.date,
                     today = today,
                     onSelectMonth = { month = it },
-                    onSelectDay = { draft = draft.copy(date = it) },
+                    onSelectDay = {
+                        draft = draft.copy(date = it)
+                        calendarOpen = false
+                    },
                     modifier = Modifier.padding(bottom = 8.dp),
                 )
                 RowDivider(startIndent = 60.dp)
@@ -187,13 +209,11 @@ private fun ReminderSheetContent(
                 title = "Time",
                 subtitle = timeLabel,
                 checked = timeOn,
-                enabled = dateOn,
-                onCheckedChange = { on ->
-                    draft = if (on) draft.copy(time = nextWholeHour()) else draft.copy(time = null)
-                },
+                onCheckedChange = { setTime(it) },
+                onClick = { setTime(!timeOn) },
                 icon = { ClockIcon(colors.textSecondary, size = 22.dp) },
             )
-            if (dateOn && timeOn) {
+            if (timeOn) {
                 RowDivider(startIndent = 60.dp)
                 TimeControls(time = draft.time, onChange = { draft = draft.copy(time = it) }, modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp))
                 RowDivider(startIndent = 60.dp)
@@ -223,8 +243,10 @@ private fun ReminderSheetContent(
                             items = (listOf<String?>(null) + Repeat.all).map { option ->
                                 ActionMenuItem(
                                     label = Repeat.label(option),
-                                    onClick = { draft = draft.copy(repeat = option) },
-                                    dismissOnClick = false,
+                                    onClick = {
+                                        draft = draft.copy(repeat = option)
+                                        repeatMenu = false
+                                    },
                                     trailing = if (option == draft.repeat) ({
                                         Icon(Icons.Default.Check, contentDescription = null, tint = colors.accent, modifier = Modifier.size(20.dp))
                                     }) else null,

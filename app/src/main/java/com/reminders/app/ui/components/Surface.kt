@@ -114,12 +114,14 @@ fun ToggleRow(
     icon: @Composable () -> Unit,
     enabled: Boolean = true,
     modifier: Modifier = Modifier,
+    onClick: (() -> Unit)? = null,
 ) {
     val colors = AppTheme.colors
     Row(
         modifier
             .fillMaxWidth()
             .heightIn(min = 52.dp)
+            .then(if (onClick != null) Modifier.clickable(enabled = enabled, onClick = onClick, indication = null, interactionSource = null) else Modifier)
             .padding(horizontal = 16.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
