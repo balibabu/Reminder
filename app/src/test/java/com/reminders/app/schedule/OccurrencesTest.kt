@@ -68,6 +68,14 @@ class OccurrencesTest {
     }
 
     @Test
+    fun monthlyReturnsToAnchorDayAfterShortMonth() {
+        val start = at("2027-01-31", "10:00")
+        assertEquals(at("2027-03-31", "10:00"), Occurrences.nextAfter(start, Repeat.MONTHLY, kathmandu, at("2027-03-01", "00:00")))
+        assertEquals(at("2028-02-29", "10:00"), Occurrences.nextAfter(at("2027-12-31", "10:00"), Repeat.MONTHLY, kathmandu, at("2028-02-01", "00:00")))
+        assertEquals(at("2028-03-31", "10:00"), Occurrences.nextAfter(at("2027-12-31", "10:00"), Repeat.MONTHLY, kathmandu, at("2028-03-01", "00:00")))
+    }
+
+    @Test
     fun yearlyFromLeapDayClamps() {
         assertEquals(at("2029-02-28", "10:00"), Occurrences.nextAfter(at("2028-02-29", "10:00"), Repeat.YEARLY, kathmandu, 0L))
     }

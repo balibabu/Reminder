@@ -13,11 +13,14 @@ object Occurrences {
     fun nextAfter(from: Long, repeat: String?, zone: ZoneId, after: Long): Long? {
         if (repeat == null) return null
         var time: ZonedDateTime = Instant.ofEpochMilli(from).atZone(zone)
+        val anchorDay = time.dayOfMonth
         repeat(10_000) {
             time = when (repeat) {
                 Repeat.DAILY -> time.plusDays(1)
                 Repeat.WEEKLY -> time.plusWeeks(1)
-                Repeat.MONTHLY -> time.plusMonths(1)
+                Repeat.MONTHLY -> time.plusMonths(1).let { next ->
+                    if (anchorDay <= next.month.length(next.toLocalDate().isLeapYear)) next.withDayOfMonth(anchorDay) else next
+                }
                 Repeat.YEARLY -> time.plusYears(1)
                 else -> return null
             }
