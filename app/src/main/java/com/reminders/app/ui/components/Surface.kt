@@ -1,0 +1,170 @@
+package com.reminders.app.ui.components
+
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.dp
+import com.reminders.app.ui.theme.AppTheme
+import com.reminders.app.ui.theme.AppType
+import kotlin.math.roundToInt
+
+@Composable
+fun Card(
+    modifier: Modifier = Modifier,
+    cornerRadius: Dp = 24.dp,
+    background: Color = AppTheme.colors.card,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    Column(
+        modifier
+            .clip(RoundedCornerShape(cornerRadius))
+            .background(background),
+        content = content,
+    )
+}
+
+@Composable
+fun RowDivider(modifier: Modifier = Modifier, startIndent: Dp = 0.dp, endIndent: Dp = 0.dp) {
+    HorizontalDivider(
+        modifier
+            .fillMaxWidth()
+            .padding(start = startIndent, end = endIndent),
+        thickness = Dp.Hairline,
+        color = AppTheme.colors.divider,
+    )
+}
+
+@Composable
+fun SectionHeader(text: String, modifier: Modifier = Modifier) {
+    Text(
+        text,
+        style = AppType.title2,
+        color = AppTheme.colors.textPrimary,
+        modifier = modifier.padding(horizontal = 32.dp, vertical = 8.dp),
+    )
+}
+
+@Composable
+fun IosSwitch(
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+) {
+    val colors = AppTheme.colors
+    val progress by animateFloatAsState(if (checked) 1f else 0f, label = "switch")
+    val track = lerpColor(colors.toggleOff, colors.green, progress)
+    Box(
+        modifier
+            .size(51.dp, 31.dp)
+            .clip(CircleShape)
+            .background(track)
+            .clickable(enabled = enabled, onClick = { onCheckedChange(!checked) }, indication = null, interactionSource = null),
+        contentAlignment = Alignment.CenterStart,
+    ) {
+        Box(
+            Modifier
+                .padding(2.dp)
+                .size(27.dp)
+                .offset { IntOffset((20.dp.toPx() * progress).roundToInt(), 0) }
+                .shadow(2.dp, CircleShape)
+                .background(Color.White, CircleShape),
+        )
+    }
+}
+
+private fun lerpColor(from: Color, to: Color, fraction: Float): Color = Color(
+    red = from.red + (to.red - from.red) * fraction,
+    green = from.green + (to.green - from.green) * fraction,
+    blue = from.blue + (to.blue - from.blue) * fraction,
+    alpha = from.alpha + (to.alpha - from.alpha) * fraction,
+)
+
+@Composable
+fun ToggleRow(
+    title: String,
+    subtitle: String?,
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit,
+    icon: @Composable () -> Unit,
+    enabled: Boolean = true,
+    modifier: Modifier = Modifier,
+) {
+    val colors = AppTheme.colors
+    Row(
+        modifier
+            .fillMaxWidth()
+            .heightIn(min = 52.dp)
+            .padding(horizontal = 16.dp, vertical = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(Modifier.size(24.dp), contentAlignment = Alignment.Center) { icon() }
+        Spacer(Modifier.width(20.dp))
+        Column(Modifier.weight(1f)) {
+            Text(title, style = AppType.body, color = if (enabled) colors.textPrimary else colors.textTertiary)
+            if (subtitle != null) {
+                Text(subtitle, style = AppType.subheadline, color = colors.accent)
+            }
+        }
+        IosSwitch(checked = checked, onCheckedChange = onCheckedChange, enabled = enabled)
+    }
+}
+
+@Composable
+fun ValueRow(
+    title: String,
+    value: String,
+    onClick: () -> Unit,
+    icon: @Composable () -> Unit,
+    trailing: (@Composable () -> Unit)? = null,
+    modifier: Modifier = Modifier,
+    showChevron: Boolean = true,
+) {
+    val colors = AppTheme.colors
+    Row(
+        modifier
+            .fillMaxWidth()
+            .height(52.dp)
+            .clickable(onClick = onClick, indication = null, interactionSource = null)
+            .padding(horizontal = 16.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(Modifier.size(24.dp), contentAlignment = Alignment.Center) { icon() }
+        Spacer(Modifier.width(20.dp))
+        Text(title, style = AppType.body, color = colors.textPrimary, modifier = Modifier.weight(1f))
+        Text(value, style = AppType.body, color = colors.textSecondary)
+        if (trailing != null) {
+            Spacer(Modifier.width(6.dp))
+            trailing()
+        }
+        if (showChevron) {
+            Spacer(Modifier.width(8.dp))
+            ChevronIcon(colors.textSecondary, size = 18.dp, strokeWidth = 2.dp)
+        }
+    }
+}
