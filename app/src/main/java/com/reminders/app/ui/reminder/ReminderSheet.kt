@@ -119,6 +119,7 @@ private fun ReminderSheetContent(
     var listMenu by remember { mutableStateOf(false) }
     var zonePicker by remember { mutableStateOf(false) }
     var calendarOpen by rememberSaveable { mutableStateOf(initial.hasDate && !initial.hasTime) }
+    var timeOpen by rememberSaveable { mutableStateOf(initial.hasTime) }
     val titleFocus = remember { FocusRequester() }
     LaunchedEffect(Unit) {
         if (!isEdit) titleFocus.requestFocus()
@@ -129,8 +130,10 @@ private fun ReminderSheetContent(
     fun setTime(on: Boolean) {
         draft = if (on) {
             calendarOpen = false
+            timeOpen = true
             draft.copy(date = draft.date ?: today, time = nextWholeHour())
         } else {
+            timeOpen = false
             draft.copy(time = null)
         }
     }
@@ -184,6 +187,7 @@ private fun ReminderSheetContent(
                         calendarOpen = true
                     } else {
                         calendarOpen = false
+                        timeOpen = false
                         draft = draft.copy(date = null, time = null)
                     }
                 },
@@ -210,10 +214,10 @@ private fun ReminderSheetContent(
                 subtitle = timeLabel,
                 checked = timeOn,
                 onCheckedChange = { setTime(it) },
-                onClick = { setTime(!timeOn) },
+                onClick = { if (timeOn) timeOpen = !timeOpen },
                 icon = { ClockIcon(colors.textSecondary, size = 22.dp) },
             )
-            if (timeOn) {
+            if (timeOn && timeOpen) {
                 RowDivider(startIndent = 60.dp)
                 TimeControls(time = draft.time, onChange = { draft = draft.copy(time = it) }, modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp))
                 RowDivider(startIndent = 60.dp)
