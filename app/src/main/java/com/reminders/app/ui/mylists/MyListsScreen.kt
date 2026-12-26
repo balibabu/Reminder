@@ -45,6 +45,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.reminders.app.AppContainer
 import com.reminders.app.data.ReminderList
 import com.reminders.app.ui.AppViewModel
 import com.reminders.app.ui.Navigator
@@ -65,6 +66,8 @@ import com.reminders.app.ui.components.SheetHost
 import com.reminders.app.ui.components.SwipeableRow
 import com.reminders.app.ui.setup.Reliability
 import com.reminders.app.ui.setup.ReliabilityBanner
+import com.reminders.app.ui.reminder.ReminderSheet
+import com.reminders.app.ui.reminder.ReminderSheetTarget
 import com.reminders.app.ui.smart.SmartGlyph
 import com.reminders.app.ui.smart.SmartKind
 import com.reminders.app.ui.smart.SmartLists
@@ -80,7 +83,7 @@ sealed interface ListSheetTarget : java.io.Serializable {
 }
 
 @Composable
-fun MyListsScreen(vm: AppViewModel, navigator: Navigator) {
+fun MyListsScreen(container: AppContainer, vm: AppViewModel, navigator: Navigator) {
     val lists by vm.lists.collectAsStateWithLifecycle()
     val counts by vm.counts.collectAsStateWithLifecycle()
     val all by vm.allReminders.collectAsStateWithLifecycle()
@@ -93,6 +96,7 @@ fun MyListsScreen(vm: AppViewModel, navigator: Navigator) {
     var editing by remember { mutableStateOf(false) }
     var revealedId by remember { mutableStateOf<Long?>(null) }
     var sheet by rememberSaveable { mutableStateOf<ListSheetTarget?>(null) }
+    var newReminder by rememberSaveable { mutableStateOf<ReminderSheetTarget?>(null) }
     var pendingDelete by remember { mutableStateOf<ReminderList?>(null) }
     val notificationLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
         vm.refreshReliability()
@@ -192,7 +196,7 @@ fun MyListsScreen(vm: AppViewModel, navigator: Navigator) {
             color = colors.accent,
             onClick = {
                 lists.firstOrNull()
-                    ?.let { navigator.push(Screen.ListDetail(it.id, quickAdd = true)) }
+                    ?.let { newReminder = ReminderSheetTarget.New(it.id) }
                     ?: run { sheet = ListSheetTarget.New }
             },
             modifier = Modifier
@@ -203,6 +207,9 @@ fun MyListsScreen(vm: AppViewModel, navigator: Navigator) {
     }
     SheetHost(sheet = sheet, onClose = { sheet = null }) { target ->
         ListSheet(target = target, vm = vm, navigator = navigator, onClose = { sheet = null })
+    }
+    SheetHost(sheet = newReminder, onClose = { newReminder = null }) { target ->
+        ReminderSheet(target = target, container = container, lists = lists, onClose = { newReminder = null })
     }
     pendingDelete?.let { list ->
         ConfirmDialog(

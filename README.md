@@ -33,15 +33,12 @@ The home screen has four smart lists that update live across all lists: **Today*
 
 ## Adding reminders
 
-Tap **+** (in any list or on the My Lists screen) and type: the reminder is added to the list as soon as you press return, and the field stays ready for the next one. The small toolbar under the field sets a date (Today / Tomorrow / Weekend), a time and the list without leaving the keyboard; the ⌃ button opens the full editor with the title prefilled. Tap ⌃ or the circle when the field is empty, or press back, to finish.
-
-The full editor (tap a reminder, or **Details** when swiping left) adds repeat, time zone, notes and more.
+Tap **+** to open the full editor (title, notes, date, time, repeat, list). The time control works without scrolling: tap the hour or minute to type it, or use the arrows (hold for 5-minute steps); hour and minute never affect each other. On the My Lists screen, **+** adds to your first list.
 
 ## Testing a reminder quickly
 
 1. Open *Schedule* (or any list), tap **+**, type a title.
-2. Either tap **⌃** to open the editor, or tap **Date → Today** and then **Time** in the toolbar (the time defaults to the next full hour).
-3. In the editor, turn on **Date** and **Time**, set the time 2–3 minutes ahead, tap ✓. Check the row shows the time you expect.
+2. Turn on **Date** and **Time**. Tap the minute number and type the minutes so the time is 2–3 minutes ahead; tap ✓. Check the row shows the time you expect.
 4. Lock the phone and wait. The notification should arrive at the exact time with a sound.
 5. Tap **Completed** in the notification, or open the app and swipe the reminder to the right.
 

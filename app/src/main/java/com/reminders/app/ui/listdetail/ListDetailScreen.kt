@@ -1,6 +1,5 @@
 package com.reminders.app.ui.listdetail
 
-import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
@@ -16,16 +15,12 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.layout.union
-import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -57,7 +52,6 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.reminders.app.AppContainer
 import com.reminders.app.data.ListColor
 import com.reminders.app.data.Reminder
-import com.reminders.app.data.ReminderDraft
 import com.reminders.app.data.SortMode
 import com.reminders.app.ui.AppViewModel
 import com.reminders.app.ui.ListDetailViewModel
@@ -91,7 +85,6 @@ fun ListDetailScreen(
     appViewModel: AppViewModel,
     listId: Long,
     navigator: Navigator,
-    startQuickAdd: Boolean = false,
 ) {
     val vm: ListDetailViewModel = viewModel(key = "list-$listId") { ListDetailViewModel(container.repository, listId) }
     val list by vm.list.collectAsStateWithLifecycle()
@@ -120,17 +113,6 @@ fun ListDetailScreen(
     val collapsed by remember {
         derivedStateOf { listState.firstVisibleItemIndex > 0 || listState.firstVisibleItemScrollOffset > 32 }
     }
-    val quick = rememberQuickAddState(listId, startQuickAdd)
-
-    val saveNew: (ReminderDraft) -> Unit = { draft -> scope.launch { container.repository.saveReminder(draft, null) } }
-    BackHandler(enabled = quick.active) { quick.close(saveNew) }
-    LaunchedEffect(quick.active) {
-        if (quick.active) {
-            val total = listState.layoutInfo.totalItemsCount
-            if (total > 0) listState.animateScrollToItem(total - 1)
-        }
-    }
-
     fun toggleSelection(id: Long) {
         if (selected.contains(id)) selected.remove(id) else selected.add(id)
     }
@@ -140,10 +122,8 @@ fun ListDetailScreen(
         scope.launch { vm.setCompleted(listOf(reminder), !reminder.isCompleted) }
     }
 
-    val bottomInsets =
-        if (quick.active) Modifier.windowInsetsPadding(WindowInsets.navigationBars.union(WindowInsets.ime)) else Modifier
     Box(Modifier.fillMaxSize()) {
-        Column(Modifier.fillMaxSize().statusBarsPadding().then(bottomInsets)) {
+        Column(Modifier.fillMaxSize().statusBarsPadding()) {
             Row(
                 Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
@@ -233,7 +213,7 @@ fun ListDetailScreen(
                 LazyColumn(
                     state = listState,
                     modifier = Modifier.weight(1f),
-                    contentPadding = PaddingValues(bottom = if (quick.active) 16.dp else 96.dp),
+                    contentPadding = PaddingValues(bottom = 96.dp),
                 ) {
                     items(active, key = { it.id }) { reminder ->
                         ReminderRow(
@@ -295,13 +275,6 @@ fun ListDetailScreen(
                     }
                 }
             }
-            QuickAddComposer(
-                state = quick,
-                lists = lists,
-                currentList = list,
-                onSave = saveNew,
-                onDetails = { title -> sheet = ReminderSheetTarget.New(listId, title) },
-            )
             if (selecting) {
                 SelectionBar(
                     count = selected.size,
@@ -321,14 +294,14 @@ fun ListDetailScreen(
             }
         }
         AnimatedVisibility(
-            visible = !selecting && !quick.active,
+            visible = !selecting,
             modifier = Modifier.align(Alignment.BottomEnd),
             enter = fadeIn() + scaleIn(initialScale = 0.6f),
             exit = fadeOut() + scaleOut(targetScale = 0.6f),
         ) {
             Fab(
                 color = listColor,
-                onClick = { quick.open() },
+                onClick = { sheet = ReminderSheetTarget.New(listId) },
                 modifier = Modifier
                     .padding(end = 24.dp, bottom = 24.dp)
                     .navigationBarsPadding(),

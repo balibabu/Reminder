@@ -30,7 +30,7 @@ import com.reminders.app.ui.theme.AppTheme
 
 sealed interface Screen {
     data object MyLists : Screen
-    data class ListDetail(val listId: Long, val quickAdd: Boolean = false) : Screen
+    data class ListDetail(val listId: Long) : Screen
     data class Smart(val kind: SmartKind) : Screen
     data object Search : Screen
 }
@@ -85,8 +85,8 @@ fun AppRoot(container: AppContainer, openListId: Long?, onOpenListConsumed: () -
     ) { screen ->
         ScreenBackground {
             when (screen) {
-                Screen.MyLists -> MyListsScreen(appViewModel, navigator)
-                is Screen.ListDetail -> ListDetailScreen(container, appViewModel, screen.listId, navigator, screen.quickAdd)
+                Screen.MyLists -> MyListsScreen(container, appViewModel, navigator)
+                is Screen.ListDetail -> ListDetailScreen(container, appViewModel, screen.listId, navigator)
                 is Screen.Smart -> SmartListScreen(container, appViewModel, screen.kind, navigator)
                 Screen.Search -> SearchScreen(container, navigator)
             }

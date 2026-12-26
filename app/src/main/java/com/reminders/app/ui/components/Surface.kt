@@ -54,7 +54,7 @@ fun RowDivider(modifier: Modifier = Modifier, startIndent: Dp = 0.dp, endIndent:
         modifier
             .fillMaxWidth()
             .padding(start = startIndent, end = endIndent),
-        thickness = Dp.Hairline,
+        thickness = 1.dp,
         color = AppTheme.colors.divider,
     )
 }
