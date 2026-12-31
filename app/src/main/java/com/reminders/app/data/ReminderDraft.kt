@@ -14,6 +14,7 @@ data class ReminderDraft(
     val time: LocalTime? = null,
     val zoneId: String = ZoneId.systemDefault().id,
     val repeat: String? = null,
+    val repeatEndAt: Long? = null,
 ) : java.io.Serializable {
     val hasDate: Boolean get() = date != null
     val hasTime: Boolean get() = time != null
@@ -34,6 +35,7 @@ data class ReminderDraft(
                 time = if (reminder.hasTime) due?.toLocalTime() else null,
                 zoneId = zone.id,
                 repeat = reminder.repeat,
+                repeatEndAt = reminder.repeatEndAt,
             )
         }
 
