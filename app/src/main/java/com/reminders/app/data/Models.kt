@@ -76,6 +76,7 @@ data class ReminderList(
     val sortMode: String = SortMode.MANUAL,
     val showCompleted: Boolean = false,
     val createdAt: Long = System.currentTimeMillis(),
+    val icon: String? = null,
 ) : java.io.Serializable
 
 @Entity(
@@ -99,11 +100,14 @@ data class Reminder(
     val hasTime: Boolean = false,
     val zoneId: String? = null,
     val repeat: String? = null,
+    val repeatEndAt: Long? = null,
     val isCompleted: Boolean = false,
     val completedAt: Long? = null,
     val lastNotifiedAt: Long? = null,
     val position: Int = 0,
     val createdAt: Long = System.currentTimeMillis(),
+    /** Where a repeating series started. Later dates are counted from here so they never drift. */
+    val anchorAt: Long? = null,
 )
 
 data class ListCount(val listId: Long, val count: Int)

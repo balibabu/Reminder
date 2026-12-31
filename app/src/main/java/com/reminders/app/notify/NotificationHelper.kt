@@ -54,8 +54,7 @@ class NotificationHelper(private val context: Context) {
         val id = reminder.id.toInt()
         val contextText = when {
             reminder.notes.isNotBlank() -> reminder.notes
-            list != null -> list.name
-            else -> context.getString(R.string.app_name)
+            else -> list?.name ?: context.getString(R.string.app_name)
         }
         val open = PendingIntent.getActivity(
             context,
@@ -70,7 +69,8 @@ class NotificationHelper(private val context: Context) {
             id,
             Intent(context, CompleteReceiver::class.java)
                 .setAction(CompleteReceiver.ACTION_COMPLETE)
-                .putExtra(CompleteReceiver.EXTRA_ID, reminder.id),
+                .putExtra(CompleteReceiver.EXTRA_ID, reminder.id)
+                .putExtra(CompleteReceiver.EXTRA_DUE, reminder.dueAt ?: -1L),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
         val accent = list?.color?.let { if (isDark()) it.dark else it.light }?.toInt()

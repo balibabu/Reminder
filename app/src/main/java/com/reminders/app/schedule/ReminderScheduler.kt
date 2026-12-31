@@ -6,16 +6,21 @@ import android.content.Context
 import android.content.Intent
 import android.os.Build
 import com.reminders.app.data.ReminderDao
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import java.time.ZoneId
 import kotlin.math.max
 
 class ReminderScheduler(private val context: Context, private val reminderDao: ReminderDao) {
     private val alarmManager = context.getSystemService(AlarmManager::class.java)
 
+    private val lock = Mutex()
+
     val canScheduleExact: Boolean
         get() = Build.VERSION.SDK_INT < Build.VERSION_CODES.S || alarmManager.canScheduleExactAlarms()
 
-    suspend fun syncAll() {
+    /** Serialised, so an older snapshot can never overwrite the alarms of a newer one. */
+    suspend fun syncAll() = lock.withLock {
         val now = System.currentTimeMillis()
         val reminders = reminderDao.getAll()
         reminders.forEach { alarmManager.cancel(pendingIntent(it.id)) }

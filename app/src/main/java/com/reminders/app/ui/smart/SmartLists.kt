@@ -8,7 +8,7 @@ import java.time.ZoneId
 enum class SmartKind(val title: String, val color: Color) {
     TODAY("Today", Color(0xFF0A84FF)),
     SCHEDULED("Scheduled", Color(0xFFFF453A)),
-    ALL("All", Color(0xFF5E5CE6)),
+    ALL("All", Color(0xFF5B626A)),
     COMPLETED("Completed", Color(0xFF8E8E93)),
 }
 

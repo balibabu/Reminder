@@ -8,6 +8,8 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -32,10 +34,22 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Search
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.VisibilityThreshold
+import androidx.compose.animation.core.spring
+import androidx.compose.foundation.gestures.Orientation
+import androidx.compose.foundation.gestures.draggable
+import androidx.compose.foundation.gestures.rememberDraggableState
+import androidx.compose.foundation.layout.offset
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.IntOffset
+import kotlinx.coroutines.launch
+import kotlin.math.roundToInt
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -49,6 +63,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
@@ -60,32 +75,45 @@ import androidx.compose.ui.unit.dp
 import com.reminders.app.ui.theme.AppTheme
 import com.reminders.app.ui.theme.AppType
 
+private val SheetSlide = spring(dampingRatio = 0.92f, stiffness = 380f, visibilityThreshold = IntOffset.VisibilityThreshold)
+
 @Composable
 fun <T> SheetHost(
     sheet: T?,
     onClose: () -> Unit,
     content: @Composable (T) -> Unit,
 ) {
+    val open = sheet != null
     var retained by remember { mutableStateOf(sheet) }
-    var wasOpen by remember { mutableStateOf(false) }
-    var opening by remember { mutableIntStateOf(0) }
+    var wasOpen by rememberSaveable { mutableStateOf(false) }
+    var opening by rememberSaveable { mutableIntStateOf(0) }
+    // Each opening gets a new key, so a fresh editor. It is saved so rotation keeps what was typed.
+    val generation = if (open && !wasOpen) opening + 1 else opening
+    val focus = LocalFocusManager.current
     SideEffect {
-        val open = sheet != null
-        if (open) {
-            if (!wasOpen) opening++
-            retained = sheet
-        }
+        if (open) retained = sheet
+        // Drop the keyboard as the sheet starts to leave, not after.
+        if (wasOpen && !open) focus.clearFocus()
+        opening = generation
         wasOpen = open
     }
-    BackHandler(enabled = sheet != null, onBack = onClose)
+    BackHandler(enabled = open, onBack = onClose)
+    // The dimming fades in place while only the sheet itself slides.
+    AnimatedVisibility(visible = open, enter = fadeIn(), exit = fadeOut()) {
+        Box(
+            Modifier
+                .fillMaxSize()
+                .background(AppTheme.colors.scrim)
+                .pointerInput(Unit) { awaitEachGesture { awaitFirstDown().consume() } },
+        )
+    }
     AnimatedVisibility(
-        visible = sheet != null,
-        enter = slideInVertically(initialOffsetY = { it }) + fadeIn(),
-        exit = slideOutVertically(targetOffsetY = { it }) + fadeOut(),
+        visible = open,
+        enter = slideInVertically(SheetSlide) { it },
+        exit = slideOutVertically(SheetSlide) { it },
     ) {
         Box(Modifier.fillMaxSize()) {
-            Box(Modifier.fillMaxSize().background(AppTheme.colors.scrim))
-            retained?.let { key(opening) { content(it) } }
+            (sheet ?: retained)?.let { key(generation) { content(it) } }
         }
     }
 }
@@ -97,41 +125,81 @@ fun SheetScaffold(
     onConfirm: () -> Unit,
     confirmEnabled: Boolean = true,
     showConfirm: Boolean = true,
+    /** There are unsaved edits, so [onClose] will ask first and the sheet should stay up. */
+    dirty: Boolean = false,
     actions: (@Composable () -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val colors = AppTheme.colors
     val statusBarTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
+    val dragY = remember { Animatable(0f) }
+    val scope = rememberCoroutineScope()
+    val focus = LocalFocusManager.current
+    val dismissAfter = with(LocalDensity.current) { 120.dp.toPx() }
+    val close by rememberUpdatedState(onClose)
+    val unsaved by rememberUpdatedState(dirty)
+    // A second tap while the sheet slides away must not save twice.
+    var confirmed by remember { mutableStateOf(false) }
     Column(
         Modifier
             .fillMaxSize()
             .padding(top = statusBarTop)
+            .offset { IntOffset(0, dragY.value.roundToInt()) }
             .clip(RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp))
             .background(colors.sheetBackground)
             .windowInsetsPadding(WindowInsets.ime)
             .windowInsetsPadding(WindowInsets.navigationBars),
     ) {
-        Box(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 8.dp).height(44.dp)) {
+        Box(
+            Modifier
+                .fillMaxWidth()
+                // Pull the header down to dismiss.
+                .draggable(
+                    orientation = Orientation.Vertical,
+                    state = rememberDraggableState { delta ->
+                        scope.launch { dragY.snapTo((dragY.value + delta).coerceAtLeast(0f)) }
+                    },
+                    onDragStarted = { focus.clearFocus() },
+                    onDragStopped = { velocity ->
+                        if (dragY.value > dismissAfter || velocity > 1500f) {
+                            val staysUp = unsaved
+                            close()
+                            if (staysUp) dragY.animateTo(0f)
+                        } else {
+                            dragY.animateTo(0f)
+                        }
+                    },
+                )
+                .padding(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 8.dp)
+                .height(44.dp),
+        ) {
             CircleButton(onClick = onClose, modifier = Modifier.align(Alignment.CenterStart), outline = true) {
-                Icon(Icons.Default.Close, contentDescription = "Close", tint = colors.textPrimary, modifier = Modifier.size(22.dp))
+                Icon(AppIcons.Close, contentDescription = "Close", tint = colors.textPrimary, modifier = Modifier.size(22.dp))
             }
             Text(
                 title,
                 style = AppType.headline,
                 color = colors.textPrimary,
-                modifier = Modifier.align(Alignment.Center),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.align(Alignment.Center).padding(horizontal = 56.dp),
             )
             if (showConfirm) {
                 val confirmBackground by animateColorAsState(if (confirmEnabled) colors.accent else colors.button, label = "confirmBg")
                 CircleButton(
-                    onClick = onConfirm,
+                    onClick = {
+                        if (!confirmed) {
+                            confirmed = true
+                            onConfirm()
+                        }
+                    },
                     modifier = Modifier.align(Alignment.CenterEnd),
                     background = confirmBackground,
                     enabled = confirmEnabled,
                     outline = true,
                 ) {
                     Icon(
-                        Icons.Default.Check,
+                        AppIcons.Check,
                         contentDescription = "Done",
                         tint = if (confirmEnabled) Color.White else colors.textTertiary,
                         modifier = Modifier.size(24.dp),
@@ -215,13 +283,13 @@ fun SearchPill(
             .padding(start = 12.dp, end = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Icon(Icons.Default.Search, contentDescription = null, tint = colors.textSecondary, modifier = Modifier.size(20.dp))
+        Icon(AppIcons.Search, contentDescription = null, tint = colors.textSecondary, modifier = Modifier.size(20.dp))
         Spacer(Modifier.width(8.dp))
         Field(value, onValueChange, "Search", Modifier.weight(1f).focusRequester(focusRequester), imeAction = ImeAction.Search)
         if (value.isNotEmpty()) {
             Spacer(Modifier.width(4.dp))
             CircleButton(onClick = onClear, size = 28.dp, background = colors.textSecondary.copy(alpha = 0.3f)) {
-                Icon(Icons.Default.Close, contentDescription = "Clear", tint = colors.textPrimary, modifier = Modifier.size(16.dp))
+                Icon(AppIcons.Close, contentDescription = "Clear", tint = colors.textPrimary, modifier = Modifier.size(16.dp))
             }
         }
     }

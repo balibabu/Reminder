@@ -38,8 +38,9 @@ class AppViewModel(
     private val repository: ReminderRepository,
     private val appContext: Context,
 ) : ViewModel() {
-    val lists: StateFlow<List<ReminderList>> = repository.observeLists()
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+    /** Null until first loaded, so "no lists" isn't flashed at startup. */
+    val lists: StateFlow<List<ReminderList>?> = repository.observeLists()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     val allReminders: StateFlow<List<Reminder>> = repository.observeAllReminders()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
@@ -57,7 +58,7 @@ class AppViewModel(
         reliability = Reliability.check(appContext)
     }
 
-    suspend fun addList(name: String, color: ListColor): Long = repository.addList(name, color)
+    suspend fun addList(name: String, color: ListColor, icon: String?): Long = repository.addList(name, color, icon)
 
     suspend fun updateList(list: ReminderList) = repository.updateList(list)
 
@@ -78,14 +79,21 @@ class ListDetailViewModel(
     private val repository: ReminderRepository,
     listId: Long,
 ) : ViewModel() {
-    val list: StateFlow<ReminderList?> = repository.observeList(listId)
+    private val listFlow = repository.observeList(listId)
+
+    val list: StateFlow<ReminderList?> = listFlow
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
-    val reminders: StateFlow<List<Reminder>> = combine(
+    /** True once the database says there is no such list (it was deleted). */
+    val missing: StateFlow<Boolean> = listFlow.map { it == null }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
+
+    /** Null until first loaded. */
+    val reminders: StateFlow<List<Reminder>?> = combine(
         repository.observeReminders(listId),
-        list,
+        listFlow,
     ) { items, list -> sortReminders(items, list?.sortMode ?: SortMode.MANUAL) }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     suspend fun updateList(list: ReminderList) = repository.updateList(list)
 
@@ -108,9 +116,11 @@ class SearchViewModel(private val repository: ReminderRepository) : ViewModel() 
 
     private val query = MutableStateFlow("")
 
-    val results: StateFlow<List<Reminder>> = query.flatMapLatest { q ->
-        if (q.isBlank()) flowOf(emptyList()) else repository.search(q.trim())
-    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+    /** Matches tagged with their query, so results for older text are never reported as "none". */
+    val results: StateFlow<Pair<String, List<Reminder>>> = query.flatMapLatest { q ->
+        val term = q.trim()
+        if (term.isEmpty()) flowOf(term to emptyList<Reminder>()) else repository.search(term).map { term to it }
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), "" to emptyList())
 
     fun setQuery(value: String) {
         query.value = value
@@ -120,18 +130,15 @@ class SearchViewModel(private val repository: ReminderRepository) : ViewModel() 
 }
 
 class SmartListViewModel(private val repository: ReminderRepository, private val kind: SmartKind) : ViewModel() {
-    private val tick = MutableStateFlow(0L)
+    private val tick = MutableStateFlow(System.currentTimeMillis())
 
-    val reminders: StateFlow<List<Reminder>> = combine(repository.observeAllReminders(), tick) { items, now ->
+    /** Null until first loaded. */
+    val reminders: StateFlow<List<Reminder>?> = combine(repository.observeAllReminders(), tick) { items, now ->
         SmartLists.filter(items, kind, now, ZoneId.systemDefault())
-    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
-    init {
-        refresh()
-    }
-
-    fun refresh() {
-        tick.value = System.currentTimeMillis()
+    fun refresh(now: Long) {
+        tick.value = now
     }
 
     suspend fun setCompleted(items: List<Reminder>, completed: Boolean) = repository.setCompleted(items, completed)

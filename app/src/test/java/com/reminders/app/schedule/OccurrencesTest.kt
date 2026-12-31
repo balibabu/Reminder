@@ -1,6 +1,7 @@
 package com.reminders.app.schedule
 
 import com.reminders.app.data.Reminder
+import com.reminders.app.data.ReminderDraft
 import com.reminders.app.data.Repeat
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -190,5 +191,67 @@ class OccurrencesTest {
         val now = at("2026-12-26", "09:00")
         assertEquals(now, Occurrences.suppressIfPast(reminder(past), now).lastNotifiedAt)
         assertNull(Occurrences.suppressIfPast(reminder(future), now).lastNotifiedAt)
+    }
+
+    @Test
+    fun `completing after the end date keeps the reminder completed`() {
+        val due = at("2026-12-26", "09:00")
+        val ended = reminder(due, repeat = "DAILY").copy(repeatEndAt = at("2026-12-26", "00:00"))
+        val result = Occurrences.withCompletion(ended, completed = true, now = at("2026-12-26", "09:05"), fallbackZone = kathmandu)
+        assertTrue(result.isCompleted)
+        assertNull(Occurrences.nextAlarmTime(result, at("2026-12-26", "09:05"), kathmandu))
+    }
+
+    @Test
+    fun `completing before the end date advances to the next occurrence`() {
+        val due = at("2026-12-26", "09:00")
+        val ended = reminder(due, repeat = "DAILY").copy(repeatEndAt = at("2026-12-27", "00:00"))
+        val result = Occurrences.withCompletion(ended, completed = true, now = at("2026-12-26", "09:05"), fallbackZone = kathmandu)
+        assertFalse(result.isCompleted)
+        assertEquals(at("2026-12-27", "09:00"), result.dueAt)
+    }
+
+    @Test
+    fun `a month-end reminder keeps the 31st after being completed through February`() {
+        var item = reminder(at("2027-01-31", "09:00"), repeat = "MONTHLY")
+        item = Occurrences.withCompletion(item, true, at("2027-01-31", "09:05"), kathmandu)
+        assertEquals(at("2027-02-28", "09:00"), item.dueAt)
+        item = Occurrences.withCompletion(item, true, at("2027-02-28", "09:05"), kathmandu)
+        assertEquals(at("2027-03-31", "09:00"), item.dueAt)
+    }
+
+    @Test
+    fun `completing an overdue all-day reminder keeps today's occurrence`() {
+        val item = reminder(at("2026-12-29", "00:00"), repeat = "DAILY", hasTime = false)
+        val result = Occurrences.withCompletion(item, true, at("2026-12-30", "10:00"), kathmandu)
+        assertEquals(at("2026-12-30", "00:00"), result.dueAt)
+    }
+
+    @Test
+    fun `editing a completed reminder leaves it completed`() {
+        val old = reminder(at("2026-12-26", "09:00"), completed = true, completedAt = 5L)
+        val draft = ReminderDraft.from(old, kathmandu).copy(title = "renamed")
+        val result = Occurrences.applyDraft(old, draft, at("2026-12-30", "10:00"))
+        assertTrue(result.isCompleted)
+        assertEquals(5L, result.completedAt)
+    }
+
+    @Test
+    fun `renaming keeps the series start and a pending alert`() {
+        val old = reminder(at("2027-02-28", "09:00"), repeat = "MONTHLY")
+            .copy(anchorAt = at("2027-01-31", "09:00"))
+        val draft = ReminderDraft.from(old, kathmandu).copy(title = "renamed")
+        val result = Occurrences.applyDraft(old, draft, at("2027-02-28", "09:00") + 5_000)
+        assertEquals(old.anchorAt, result.anchorAt)
+        assertNull(result.lastNotifiedAt)
+    }
+
+    @Test
+    fun `an end date before the due date is dropped`() {
+        val draft = ReminderDraft(
+            title = "x", listId = 1, date = LocalDate.parse("2027-01-10"), zoneId = kathmandu.id,
+            repeat = "DAILY", repeatEndAt = at("2027-01-01", "00:00"),
+        )
+        assertNull(Occurrences.applyDraft(null, draft, 0L).repeatEndAt)
     }
 }

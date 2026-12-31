@@ -20,7 +20,12 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         val container = (application as ReminderApp).container
-        openListId.value = intent?.getLongExtra(EXTRA_LIST_ID, -1L)?.takeIf { it >= 0 }
+        // Only a fresh tap on a notification opens its list. A rotation, or reopening from
+        // Recents, hands us the same old intent and must not jump there again.
+        val fromHistory = (intent?.flags ?: 0) and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0
+        if (savedInstanceState == null && !fromHistory) {
+            openListId.value = intent?.getLongExtra(EXTRA_LIST_ID, -1L)?.takeIf { it >= 0 }
+        }
         container.applicationScope.launch {
             container.repository.ensureDefaultList(getString(R.string.default_list_name))
             container.scheduler.syncAll()

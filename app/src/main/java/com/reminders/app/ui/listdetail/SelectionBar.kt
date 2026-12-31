@@ -1,5 +1,8 @@
 package com.reminders.app.ui.listdetail
 
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.clickable
@@ -12,6 +15,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.draw.scale
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -24,15 +29,17 @@ import com.reminders.app.ui.theme.AppType
 @Composable
 fun SelectionCircle(selected: Boolean, color: Color, onClick: () -> Unit) {
     val colors = AppTheme.colors
+    val fill by animateColorAsState(if (selected) colors.accent else colors.circleOutline.copy(alpha = 0.6f), label = "select")
+    val tick by animateFloatAsState(if (selected) 1f else 0f, spring(dampingRatio = 0.6f), label = "tick")
     Box(
         Modifier
             .size(22.dp)
             .clip(CircleShape)
-            .background(if (selected) colors.accent else colors.circleOutline.copy(alpha = 0.6f))
+            .background(fill)
             .clickable(onClick = onClick, indication = null, interactionSource = null),
         contentAlignment = Alignment.Center,
     ) {
-        if (selected) CheckMark(Color.White, size = 12.dp)
+        if (tick > 0.01f) CheckMark(Color.White, modifier = Modifier.scale(tick), size = 12.dp)
     }
 }
 

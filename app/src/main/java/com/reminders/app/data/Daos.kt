@@ -55,13 +55,17 @@ interface ReminderDao {
     fun observeCounts(): Flow<List<ListCount>>
 
     @Query(
-        "SELECT * FROM reminders WHERE isCompleted = 0 AND (title LIKE '%' || :query || '%' OR notes LIKE '%' || :query || '%') " +
+        "SELECT * FROM reminders WHERE isCompleted = 0 AND " +
+            "(title LIKE '%' || :query || '%' ESCAPE '\\' OR notes LIKE '%' || :query || '%' ESCAPE '\\') " +
             "ORDER BY COALESCE(dueAt, 9223372036854775807), createdAt",
     )
     fun search(query: String): Flow<List<Reminder>>
 
     @Query("SELECT COALESCE(MAX(position), -1) FROM reminders WHERE listId = :listId")
     suspend fun maxPosition(listId: Long): Int
+
+    @Query("SELECT id FROM reminders WHERE listId = :listId")
+    suspend fun idsInList(listId: Long): List<Long>
 
     @Query("UPDATE reminders SET lastNotifiedAt = :at WHERE id = :id")
     suspend fun markNotified(id: Long, at: Long)

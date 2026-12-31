@@ -1,16 +1,14 @@
 package com.reminders.app.ui.listdetail
 
 import androidx.compose.foundation.layout.size
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.Info
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import com.reminders.app.data.SortMode
 import com.reminders.app.ui.components.ActionMenuItem
+import com.reminders.app.ui.components.AppIcons
 import com.reminders.app.ui.components.ChevronIcon
 import com.reminders.app.ui.components.EyeIcon
 import com.reminders.app.ui.components.SelectIcon
@@ -29,7 +27,7 @@ fun mainItems(
 ): List<ActionMenuItem> {
     val colors = AppTheme.colors
     return listOf(
-        ActionMenuItem("Show List Info", onInfo, icon = { Icon(Icons.Default.Info, contentDescription = null, tint = colors.textPrimary, modifier = Modifier.size(22.dp)) }),
+        ActionMenuItem("Show List Info", onInfo, icon = { Icon(AppIcons.Info, contentDescription = null, tint = colors.textPrimary, modifier = Modifier.size(22.dp)) }),
         ActionMenuItem("Select Reminders", onSelect, icon = { SelectIcon(colors.textPrimary, size = 22.dp) }),
         ActionMenuItem(
             "Sort By",
@@ -43,13 +41,13 @@ fun mainItems(
             "Show Completed",
             onShowCompleted,
             icon = { EyeIcon(colors.textPrimary, size = 22.dp) },
-            trailing = if (showCompleted) ({ Icon(Icons.Default.Check, contentDescription = null, tint = colors.accent, modifier = Modifier.size(20.dp)) }) else null,
+            trailing = if (showCompleted) menuCheck(colors.accent) else null,
         ),
         ActionMenuItem(
             "Delete List",
             onDelete,
             tint = colors.red,
-            icon = { Icon(Icons.Default.Delete, contentDescription = null, tint = colors.red, modifier = Modifier.size(22.dp)) },
+            icon = { Icon(AppIcons.Trash, contentDescription = null, tint = colors.red, modifier = Modifier.size(22.dp)) },
         ),
     )
 }
@@ -61,7 +59,11 @@ fun sortItems(current: String, onSelect: (String) -> Unit): List<ActionMenuItem>
         ActionMenuItem(
             SortMode.label(mode),
             { onSelect(mode) },
-            trailing = if (mode == current) ({ Icon(Icons.Default.Check, contentDescription = null, tint = colors.accent, modifier = Modifier.size(20.dp)) }) else null,
+            trailing = if (mode == current) menuCheck(colors.accent) else null,
         )
     }
+}
+
+private fun menuCheck(tint: Color): @Composable () -> Unit = {
+    Icon(AppIcons.Check, contentDescription = null, tint = tint, modifier = Modifier.size(20.dp))
 }

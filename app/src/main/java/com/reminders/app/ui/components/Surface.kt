@@ -1,6 +1,13 @@
 package com.reminders.app.ui.components
 
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.runtime.remember
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
@@ -33,6 +40,18 @@ import com.reminders.app.ui.theme.AppTheme
 import com.reminders.app.ui.theme.AppType
 import kotlin.math.roundToInt
 
+/** A tap target that turns grey while held, like a row on iOS. */
+@Composable
+fun Modifier.highlightClickable(enabled: Boolean = true, onClick: () -> Unit): Modifier {
+    val interaction = remember { MutableInteractionSource() }
+    val pressed by interaction.collectIsPressedAsState()
+    val alpha by animateFloatAsState(if (pressed) 1f else 0f, tween(if (pressed) 0 else 300), label = "press")
+    val highlight = AppTheme.colors.highlight
+    return this
+        .drawBehind { if (alpha > 0f) drawRect(highlight, alpha = alpha) }
+        .clickable(enabled = enabled, onClick = onClick, indication = null, interactionSource = interaction)
+}
+
 @Composable
 fun Card(
     modifier: Modifier = Modifier,
@@ -54,7 +73,7 @@ fun RowDivider(modifier: Modifier = Modifier, startIndent: Dp = 0.dp, endIndent:
         modifier
             .fillMaxWidth()
             .padding(start = startIndent, end = endIndent),
-        thickness = 1.dp,
+        thickness = 0.6.dp,
         color = AppTheme.colors.divider,
     )
 }
@@ -79,12 +98,21 @@ fun IosSwitch(
     val colors = AppTheme.colors
     val progress by animateFloatAsState(if (checked) 1f else 0f, label = "switch")
     val track = lerpColor(colors.toggleOff, colors.green, progress)
+    val haptics = LocalHapticFeedback.current
     Box(
         modifier
             .size(51.dp, 31.dp)
             .clip(CircleShape)
             .background(track)
-            .clickable(enabled = enabled, onClick = { onCheckedChange(!checked) }, indication = null, interactionSource = null),
+            .clickable(
+                enabled = enabled,
+                onClick = {
+                    haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                    onCheckedChange(!checked)
+                },
+                indication = null,
+                interactionSource = null,
+            ),
         contentAlignment = Alignment.CenterStart,
     ) {
         Box(
@@ -121,7 +149,7 @@ fun ToggleRow(
         modifier
             .fillMaxWidth()
             .heightIn(min = 52.dp)
-            .then(if (onClick != null) Modifier.clickable(enabled = enabled, onClick = onClick, indication = null, interactionSource = null) else Modifier)
+            .then(if (onClick != null) Modifier.highlightClickable(enabled, onClick) else Modifier)
             .padding(horizontal = 16.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -153,7 +181,7 @@ fun ValueRow(
         modifier
             .fillMaxWidth()
             .height(52.dp)
-            .clickable(onClick = onClick, indication = null, interactionSource = null)
+            .highlightClickable(onClick = onClick)
             .padding(horizontal = 16.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {

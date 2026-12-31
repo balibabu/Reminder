@@ -1,17 +1,23 @@
 package com.reminders.app.ui.components
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -24,56 +30,42 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.reminders.app.data.Reminder
+import com.reminders.app.data.Repeat
 import com.reminders.app.ui.theme.AppTheme
 import com.reminders.app.ui.theme.AppType
 import com.reminders.app.ui.util.Formats
+import com.reminders.app.ui.util.LocalIs24Hour
+import com.reminders.app.ui.util.LocalNow
 
 private data class Pill(val label: String, val background: Color, val onClick: () -> Unit)
 
+/** A ring that fills with a dot of the list's colour when ticked. */
 @Composable
 fun CompletionCircle(
-    completed: Boolean,
+    checked: Boolean,
     color: Color,
     modifier: Modifier = Modifier,
     size: Dp = 22.dp,
-    onClick: (() -> Unit)? = null,
 ) {
-    val colors = AppTheme.colors
     val progress by animateFloatAsState(
-        targetValue = if (completed) 1f else 0f,
-        animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMediumLow),
+        targetValue = if (checked) 1f else 0f,
+        animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMedium),
         label = "completion",
     )
-    val ring = colors.circleOutline.copy(alpha = (1f - progress).coerceIn(0f, 1f))
-    Box(
-        modifier
-            .size(size)
-            .clip(CircleShape)
-            .then(if (onClick != null) Modifier.clickable(onClick = onClick, indication = null, interactionSource = null) else Modifier)
-            .border(1.5.dp, if (progress > 0.01f) ring else colors.circleOutline, CircleShape),
-        contentAlignment = Alignment.Center,
-    ) {
+    val ring by animateColorAsState(if (checked) color else AppTheme.colors.circleOutline, label = "ring")
+    Canvas(modifier.size(size)) {
+        val stroke = 1.6.dp.toPx()
+        drawCircle(ring, radius = (this.size.minDimension - stroke) / 2f, style = Stroke(stroke))
         if (progress > 0.01f) {
-            Box(
-                Modifier
-                    .fillMaxSize()
-                    .scale(progress)
-                    .background(color, CircleShape),
-            )
-            CheckMark(
-                Color.White.copy(alpha = progress),
-                size = size * 0.6f,
-                strokeWidth = 2.dp,
-                modifier = Modifier.scale(0.7f + 0.3f * progress),
-            )
+            drawCircle(color, radius = (this.size.minDimension / 2f - 3.5.dp.toPx()) * progress)
         }
     }
 }
@@ -85,33 +77,32 @@ fun ReminderRow(
     onClick: () -> Unit,
     onComplete: () -> Unit,
     modifier: Modifier = Modifier,
+    checked: Boolean = reminder.isCompleted,
     onDelete: (() -> Unit)? = null,
     onDetails: (() -> Unit)? = null,
     revealed: Boolean = false,
     onRevealedChange: (Boolean) -> Unit = {},
-    subtitleOverride: String? = null,
+    listName: String? = null,
     leading: (@Composable () -> Unit)? = null,
 ) {
     val colors = AppTheme.colors
+    val now = LocalNow.current
+    val is24Hour = LocalIs24Hour.current
     val zone = remember(reminder.zoneId) { Formats.zone(reminder.zoneId) }
-    val now = remember { System.currentTimeMillis() }
-    val dueText = remember(reminder.dueAt, reminder.hasTime) {
-        reminder.dueAt?.let { Formats.dueText(it, reminder.hasTime, zone, now) }
-    }
-    val overdue = remember(reminder.dueAt, reminder.isCompleted) {
-        !reminder.isCompleted && reminder.dueAt?.let { Formats.isOverdue(it, reminder.hasTime, now, zone) } == true
-    }
+    val dueText = reminder.dueAt?.let { Formats.dueText(it, reminder.hasTime, zone, now, is24Hour = is24Hour) }
+    val overdue = !reminder.isCompleted && reminder.dueAt?.let { Formats.isOverdue(it, reminder.hasTime, now, zone) } == true
     val pills = listOfNotNull(
         onDetails?.let { Pill("Details", colors.actionButton, it) },
         onDelete?.let { Pill("Delete", colors.red, it) },
     )
+    // While selecting, swipes are off: a stray one must not complete anything.
+    val canSwipe = leading == null
     SwipeableRow(
         modifier = modifier,
         leftRevealWidth = (pills.size * 86 + 16).dp,
         revealed = revealed,
         onRevealedChange = onRevealedChange,
-        onSwipeRight = if (!reminder.isCompleted) onComplete else null,
-        resetKey = reminder.isCompleted,
+        onSwipeRight = if (canSwipe && !checked) onComplete else null,
         leftActions = if (pills.isEmpty()) null else {
             {
                 Row(
@@ -122,7 +113,10 @@ fun ReminderRow(
                     pills.forEach { pill ->
                         ActionPill(
                             text = pill.label,
-                            onClick = pill.onClick,
+                            onClick = {
+                                onRevealedChange(false)
+                                pill.onClick()
+                            },
                             background = pill.background,
                             contentColor = if (pill.background == colors.red) Color.White else colors.textPrimary,
                         )
@@ -130,48 +124,83 @@ fun ReminderRow(
                 }
             }
         },
-        rightHint = if (!reminder.isCompleted) {
-            { progress ->
-                Box(Modifier.align(Alignment.CenterStart).padding(start = 16.dp).alpha(progress)) {
-                    CompletionCircle(completed = true, color = listColor, size = 22.dp)
-                }
-            }
-        } else null,
+        rightHint = { progress ->
+            CompletionCircle(
+                checked = progress >= 1f,
+                color = listColor,
+                modifier = Modifier
+                    .align(Alignment.CenterStart)
+                    .padding(start = 16.dp)
+                    .graphicsLayer {
+                        alpha = progress
+                        scaleX = 0.6f + 0.4f * progress
+                        scaleY = 0.6f + 0.4f * progress
+                    },
+            )
+        },
     ) {
-        Row(
+        Column(
             Modifier
                 .fillMaxWidth()
                 .background(colors.background)
-                .clickable(onClick = onClick, indication = null, interactionSource = null)
-                .heightIn(min = 60.dp)
-                .padding(horizontal = 16.dp, vertical = 10.dp),
-            verticalAlignment = Alignment.CenterVertically,
+                .highlightClickable { if (revealed) onRevealedChange(false) else onClick() },
         ) {
-            if (leading != null) {
-                leading()
-            } else {
-                CompletionCircle(reminder.isCompleted, listColor, onClick = onComplete)
-            }
-            Spacer(Modifier.width(16.dp))
-            Column(Modifier.weight(1f)) {
-                Text(
-                    reminder.title,
-                    style = AppType.body,
-                    color = if (reminder.isCompleted) colors.textSecondary else colors.textPrimary,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                if (dueText != null) {
+            Row(Modifier.fillMaxWidth().heightIn(min = 46.dp).padding(start = 8.dp, end = 16.dp)) {
+                // The touch area is larger than the circle drawn in it.
+                Box(
+                    Modifier
+                        .padding(top = 3.dp)
+                        .size(38.dp)
+                        .clip(CircleShape)
+                        .then(if (leading == null) Modifier.clickable(onClick = onComplete, indication = null, interactionSource = null) else Modifier),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    if (leading != null) leading() else CompletionCircle(checked, listColor)
+                }
+                Spacer(Modifier.width(8.dp))
+                Column(Modifier.weight(1f).padding(vertical = 11.dp)) {
                     Text(
-                        dueText,
-                        style = AppType.subheadline,
-                        color = if (overdue) colors.red else colors.textSecondary,
+                        reminder.title,
+                        style = AppType.body,
+                        color = if (reminder.isCompleted) colors.textSecondary else colors.textPrimary,
+                        maxLines = 3,
+                        overflow = TextOverflow.Ellipsis,
                     )
-                }
-                if (subtitleOverride != null) {
-                    Text(subtitleOverride, style = AppType.subheadline, color = colors.textSecondary)
+                    if (reminder.notes.isNotBlank()) {
+                        Text(
+                            reminder.notes,
+                            style = AppType.subheadline,
+                            color = colors.textSecondary,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                    if (dueText != null) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            // The date rolls over when a repeating reminder moves on.
+                            AnimatedContent(
+                                targetState = dueText,
+                                transitionSpec = {
+                                    (slideInVertically { it } + fadeIn()) togetherWith (slideOutVertically { -it } + fadeOut())
+                                },
+                                label = "due",
+                            ) { text ->
+                                Text(text, style = AppType.subheadline, color = if (overdue) colors.red else colors.textSecondary)
+                            }
+                            if (reminder.repeat != null) {
+                                Spacer(Modifier.width(8.dp))
+                                RepeatIcon(colors.textSecondary, size = 13.dp)
+                                Spacer(Modifier.width(3.dp))
+                                Text(Repeat.label(reminder.repeat), style = AppType.subheadline, color = colors.textSecondary)
+                            }
+                        }
+                    }
+                    if (listName != null) {
+                        Text(listName, style = AppType.footnote, color = colors.textSecondary)
+                    }
                 }
             }
+            RowDivider(startIndent = 54.dp)
         }
     }
 }

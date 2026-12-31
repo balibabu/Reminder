@@ -4,14 +4,14 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.ZoneId
+import java.time.chrono.IsoChronology
 import java.time.format.DateTimeFormatter
+import java.time.format.DateTimeFormatterBuilder
 import java.time.format.FormatStyle
+import java.time.temporal.ChronoUnit
 import java.util.Locale
 
-fun nextWholeHour(): LocalTime {
-    val now = LocalTime.now()
-    return if (now.minute == 0 && now.second == 0) now else now.plusHours(1).withMinute(0).withSecond(0).withNano(0)
-}
+fun nextWholeHour(): LocalTime = LocalTime.now().plusHours(1).truncatedTo(ChronoUnit.HOURS)
 
 object Formats {
     fun zone(zoneId: String?, fallback: ZoneId = ZoneId.systemDefault()): ZoneId =
@@ -56,13 +56,29 @@ object Formats {
         }
     }
 
-    fun timeText(dueAt: Long, zone: ZoneId, locale: Locale = Locale.getDefault()): String =
-        Instant.ofEpochMilli(dueAt).atZone(zone).toLocalTime().format(DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT).withLocale(locale))
+    /** [is24Hour] is the phone's clock setting; null keeps the locale's usual style. */
+    fun timeText(dueAt: Long, zone: ZoneId, locale: Locale = Locale.getDefault(), is24Hour: Boolean? = null): String {
+        val usual = DateTimeFormatterBuilder.getLocalizedDateTimePattern(null, FormatStyle.SHORT, IsoChronology.INSTANCE, locale)
+        val usualIs24 = usual.contains('H') || usual.contains('k')
+        val formatter = when {
+            is24Hour == null || is24Hour == usualIs24 -> DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT).withLocale(locale)
+            is24Hour -> DateTimeFormatter.ofPattern("HH:mm", locale)
+            else -> DateTimeFormatter.ofPattern("h:mm a", locale)
+        }
+        return Instant.ofEpochMilli(dueAt).atZone(zone).toLocalTime().format(formatter)
+    }
 
-    fun dueText(dueAt: Long, hasTime: Boolean, zone: ZoneId, now: Long, locale: Locale = Locale.getDefault()): String {
+    fun dueText(
+        dueAt: Long,
+        hasTime: Boolean,
+        zone: ZoneId,
+        now: Long,
+        locale: Locale = Locale.getDefault(),
+        is24Hour: Boolean? = null,
+    ): String {
         val zoned = Instant.ofEpochMilli(dueAt).atZone(zone)
         val datePart = listDateText(zoned.toLocalDate(), now, zone, locale)
-        return if (hasTime) "$datePart, ${timeText(dueAt, zone, locale)}" else datePart
+        return if (hasTime) "$datePart, ${timeText(dueAt, zone, locale, is24Hour)}" else datePart
     }
 
     fun isOverdue(dueAt: Long, hasTime: Boolean, now: Long, zone: ZoneId): Boolean {
