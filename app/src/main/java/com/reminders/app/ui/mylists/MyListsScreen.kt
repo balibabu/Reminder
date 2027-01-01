@@ -70,7 +70,6 @@ import com.reminders.app.ui.components.ConfirmDialog
 import com.reminders.app.ui.components.Fab
 import com.reminders.app.ui.components.ListGlyph
 import com.reminders.app.ui.components.PillButton
-import com.reminders.app.ui.components.RowDivider
 import com.reminders.app.ui.components.SectionHeader
 import com.reminders.app.ui.components.SheetHost
 import com.reminders.app.ui.components.SwipeableRow
@@ -109,7 +108,7 @@ fun MyListsScreen(container: AppContainer, vm: AppViewModel, navigator: Navigato
         val zone = ZoneId.systemDefault()
         SmartKind.entries.associateWith { SmartLists.filter(all, it, now, zone).size }
     }
-    var editing by remember { mutableStateOf(false) }
+    var editing by rememberSaveable { mutableStateOf(false) }
     var revealedId by remember { mutableStateOf<Long?>(null) }
     var sheet by rememberSaveable { mutableStateOf<ListSheetTarget?>(null) }
     var newReminder by rememberSaveable { mutableStateOf<ReminderSheetTarget?>(null) }
@@ -131,11 +130,11 @@ fun MyListsScreen(container: AppContainer, vm: AppViewModel, navigator: Navigato
         LazyColumn(
             Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding(),
             state = listState,
-            contentPadding = PaddingValues(bottom = 96.dp),
+            contentPadding = PaddingValues(bottom = if (editing) 16.dp else 96.dp),
         ) {
-            item(key = "bar") {
+            stickyHeader(key = "bar") {
                 Row(
-                    Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+                    Modifier.fillMaxWidth().background(colors.background).padding(horizontal = 16.dp, vertical = 8.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     CircleButton(onClick = { sheet = ListSheetTarget.New }) {
@@ -151,6 +150,8 @@ fun MyListsScreen(container: AppContainer, vm: AppViewModel, navigator: Navigato
                         Icon(AppIcons.Search, contentDescription = "Search", tint = colors.textPrimary, modifier = Modifier.size(22.dp))
                     }
                 }
+            }
+            item(key = "title") {
                 Text(
                     "My Lists",
                     style = AppType.largeTitle,
@@ -199,8 +200,12 @@ fun MyListsScreen(container: AppContainer, vm: AppViewModel, navigator: Navigato
                             modifier = Modifier.padding(16.dp),
                         )
                     }
-                    lists.forEachIndexed { index, list ->
-                        androidx.compose.runtime.key(list.id) {
+                    ReorderableLists(
+                        lists = lists,
+                        editing = editing,
+                        listState = listState,
+                        onMove = { id, targetId -> scope.launch { vm.moveList(id, targetId) } },
+                    ) { list ->
                             ListRow(
                                 list = list,
                                 count = counts[list.id] ?: 0,
@@ -211,25 +216,25 @@ fun MyListsScreen(container: AppContainer, vm: AppViewModel, navigator: Navigato
                                 onDelete = { revealedId = null; pendingDelete = list },
                                 onInfo = { revealedId = null; sheet = ListSheetTarget.Edit(list) },
                             )
-                        }
-                        if (index < lists.lastIndex) RowDivider(startIndent = 62.dp)
                     }
                 }
             }
         }
-        Fab(
-            color = colors.accent,
-            onClick = {
-                val loaded = loadedLists ?: return@Fab
-                loaded.firstOrNull()
-                    ?.let { newReminder = ReminderSheetTarget.New(it.id) }
-                    ?: run { sheet = ListSheetTarget.New }
-            },
-            modifier = Modifier
-                .align(Alignment.BottomEnd)
-                .padding(end = 24.dp, bottom = 24.dp)
-                .navigationBarsPadding(),
-        )
+        if (!editing) {
+            Fab(
+                color = colors.accent,
+                onClick = {
+                    val loaded = loadedLists ?: return@Fab
+                    loaded.firstOrNull()
+                        ?.let { newReminder = ReminderSheetTarget.New(it.id) }
+                        ?: run { sheet = ListSheetTarget.New }
+                },
+                modifier = Modifier
+                    .align(Alignment.BottomEnd)
+                    .padding(end = 24.dp, bottom = 24.dp)
+                    .navigationBarsPadding(),
+            )
+        }
     }
     SheetHost(sheet = sheet, onClose = { sheet = null }) { target ->
         ListSheet(target = target, vm = vm, navigator = navigator, onClose = { sheet = null })
@@ -314,8 +319,7 @@ private fun ListRow(
     ) {
         Row(
             Modifier
-                .fillMaxWidth()
-                .height(58.dp)
+                .fillMaxSize()
                 .background(colors.card)
                 .highlightClickable {
                     when {
@@ -324,7 +328,7 @@ private fun ListRow(
                         else -> onClick()
                     }
                 }
-                .padding(horizontal = 16.dp),
+                .padding(start = 16.dp, end = if (editing) 4.dp else 16.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             // As on iOS: a red minus slides in on the left while editing.
@@ -349,7 +353,7 @@ private fun ListRow(
                 list.name,
                 style = AppType.body,
                 color = colors.textPrimary,
-                maxLines = 1,
+                maxLines = if (editing) 2 else 1,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f),
             )

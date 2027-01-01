@@ -22,12 +22,13 @@ object SortMode {
 }
 
 object Repeat {
+    const val HOURLY = "HOURLY"
     const val DAILY = "DAILY"
     const val WEEKLY = "WEEKLY"
     const val MONTHLY = "MONTHLY"
     const val YEARLY = "YEARLY"
 
-    val all = listOf(DAILY, WEEKLY, MONTHLY, YEARLY)
+    val all = listOf(HOURLY, DAILY, WEEKLY, MONTHLY, YEARLY)
     val units = listOf(DAILY to "Day", WEEKLY to "Week", MONTHLY to "Month", YEARLY to "Year")
 
     fun encode(unit: String, interval: Int): String = if (interval <= 1) unit else "$unit:$interval"
@@ -43,6 +44,7 @@ object Repeat {
     fun label(repeat: String?): String {
         val (unit, interval) = parse(repeat) ?: return "Never"
         val (singular, plural) = when (unit) {
+            HOURLY -> "Hourly" to "Hours"
             DAILY -> "Daily" to "Days"
             WEEKLY -> "Weekly" to "Weeks"
             MONTHLY -> "Monthly" to "Months"
@@ -78,6 +80,13 @@ data class ReminderList(
     val createdAt: Long = System.currentTimeMillis(),
     val icon: String? = null,
 ) : java.io.Serializable
+
+internal fun List<ReminderList>.moving(id: Long, targetId: Long): List<ReminderList> {
+    val from = indexOfFirst { it.id == id }
+    val to = indexOfFirst { it.id == targetId }
+    if (from == to || from < 0 || to < 0) return this
+    return toMutableList().apply { add(to, removeAt(from)) }
+}
 
 @Entity(
     tableName = "reminders",

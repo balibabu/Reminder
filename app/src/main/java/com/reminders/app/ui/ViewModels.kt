@@ -59,6 +59,7 @@ class AppViewModel(
     }
 
     suspend fun addList(name: String, color: ListColor, icon: String?): Long = repository.addList(name, color, icon)
+    suspend fun moveList(id: Long, targetId: Long) = repository.moveList(id, targetId)
 
     suspend fun updateList(list: ReminderList) = repository.updateList(list)
 

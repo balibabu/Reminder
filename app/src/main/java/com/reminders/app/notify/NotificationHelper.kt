@@ -52,10 +52,6 @@ class NotificationHelper(private val context: Context) {
         if (!canNotify()) return
         ensureChannel()
         val id = reminder.id.toInt()
-        val contextText = when {
-            reminder.notes.isNotBlank() -> reminder.notes
-            else -> list?.name ?: context.getString(R.string.app_name)
-        }
         val open = PendingIntent.getActivity(
             context,
             id,
@@ -77,8 +73,6 @@ class NotificationHelper(private val context: Context) {
         val notification = NotificationCompat.Builder(context, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_stat_reminder)
             .setContentTitle(reminder.title)
-            .setContentText(contextText)
-            .setStyle(NotificationCompat.BigTextStyle().bigText(contextText))
             .setPriority(NotificationCompat.PRIORITY_MAX)
             .setCategory(NotificationCompat.CATEGORY_REMINDER)
             .setAutoCancel(true)

@@ -27,6 +27,7 @@ object Occurrences {
     ): Long? {
         val (unit, interval) = Repeat.parse(repeat) ?: return null
         val chrono = when (unit) {
+            Repeat.HOURLY -> ChronoUnit.HOURS
             Repeat.DAILY -> ChronoUnit.DAYS
             Repeat.WEEKLY -> ChronoUnit.WEEKS
             Repeat.MONTHLY -> ChronoUnit.MONTHS

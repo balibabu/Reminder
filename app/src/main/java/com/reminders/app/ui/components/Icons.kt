@@ -62,6 +62,7 @@ object AppIcons {
     val Check by lazy { glyph("check") { line("M5 12.8l4.4 4.4L19 7.2", 2.3f) } }
     val Plus by lazy { glyph("plus") { line("M12 5v14M5 12h14", 2f) } }
     val Minus by lazy { glyph("minus") { line("M6 12h12", 2.4f) } }
+    val Reorder by lazy { glyph("reorder") { line("M3 7h18M3 12h18M3 17h18", 2.1f) } }
     val More by lazy {
         glyph("more") {
             solid("M3.4 12a1.8 1.8 0 1 0 3.6 0a1.8 1.8 0 1 0 -3.6 0z")

@@ -30,6 +30,9 @@ interface ReminderListDao {
     @Insert
     suspend fun insert(list: ReminderList): Long
 
+    @Query("UPDATE lists SET position = :position WHERE id = :id")
+    suspend fun setPosition(id: Long, position: Int)
+
     @Update
     suspend fun update(list: ReminderList)
 

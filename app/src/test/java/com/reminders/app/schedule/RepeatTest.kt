@@ -25,6 +25,8 @@ class RepeatTest {
     @Test
     fun `labels describe the interval`() {
         assertEquals("Never", Repeat.label(null))
+        assertEquals("Hourly", Repeat.label("HOURLY"))
+        assertEquals("Every 3 Hours", Repeat.label("HOURLY:3"))
         assertEquals("Daily", Repeat.label("DAILY"))
         assertEquals("Every 3 Days", Repeat.label("DAILY:3"))
         assertEquals("Every 2 Weeks", Repeat.label("WEEKLY:2"))
@@ -34,7 +36,7 @@ class RepeatTest {
 
     @Test
     fun `malformed values fall back safely`() {
-        assertEquals("Never", Repeat.label("HOURLY:3"))
+        assertEquals("Never", Repeat.label("MINUTELY:3"))
         assertEquals("Never", Repeat.label(""))
         assertEquals("Monthly", Repeat.label("MONTHLY:x"))
         assertEquals("Daily", Repeat.label("DAILY:0"))
@@ -71,8 +73,24 @@ class RepeatTest {
     }
 
     @Test
+    fun `hourly repeats on the hour`() {
+        val start = at("2026-12-01")
+        val next = Occurrences.nextAfter(start, "HOURLY", zone, start)
+        assertEquals(at("2026-12-01") + 3_600_000L, next)
+        assertEquals(at("2026-12-01") + 7_200_000L, Occurrences.nextAfter(start, "HOURLY", zone, next!!))
+    }
+
+    @Test
+    fun `every third hour stays aligned to the start`() {
+        val start = at("2026-12-01")
+        assertEquals(start + 3 * 3_600_000L, Occurrences.nextAfter(start, "HOURLY:3", zone, start))
+        val threeDaysLater = start + 72 * 3_600_000L
+        assertEquals(threeDaysLater + 3 * 3_600_000L, Occurrences.nextAfter(start, "HOURLY:3", zone, threeDaysLater))
+    }
+
+    @Test
     fun `unknown unit never repeats`() {
         val start = at("2026-12-01")
-        assertNull(Occurrences.nextAfter(start, "HOURLY:3", zone, start))
+        assertNull(Occurrences.nextAfter(start, "MINUTELY:3", zone, start))
     }
 }

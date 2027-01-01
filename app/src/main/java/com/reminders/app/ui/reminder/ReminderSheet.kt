@@ -6,8 +6,6 @@ import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
-import androidx.compose.animation.slideInHorizontally
-import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -54,7 +52,6 @@ import com.reminders.app.ui.components.Field
 import com.reminders.app.ui.components.FormCard
 import com.reminders.app.ui.components.FormDivider
 import com.reminders.app.ui.components.FormHeader
-import com.reminders.app.ui.components.GlobeIcon
 import com.reminders.app.ui.components.ListGlyph
 import com.reminders.app.ui.components.MonthCalendar
 import com.reminders.app.ui.components.RepeatIcon
@@ -153,7 +150,6 @@ private fun ReminderSheetContent(
     var month by remember { mutableStateOf(YearMonth.from(draft.date ?: today)) }
     var repeatMenu by remember { mutableStateOf(false) }
     var repeatDialog by rememberSaveable { mutableStateOf(false) }
-    var zonePicker by rememberSaveable { mutableStateOf(false) }
     val form = colors.form
     var discard by remember { mutableStateOf(false) }
     var listMenu by remember { mutableStateOf(false) }
@@ -307,18 +303,6 @@ private fun ReminderSheetContent(
                     onChange = { if (timeOn) draft = draft.copy(time = it) },
                 )
             }
-            Expandable(timeOn) {
-                FormDivider(start = if (timeOpen) 16.dp else 60.dp)
-                ValueRow(
-                    title = "Time Zone",
-                    value = Formats.zoneLabel(draft.zoneId),
-                    onClick = {
-                        focus.clearFocus()
-                        zonePicker = true
-                    },
-                    icon = { GlobeIcon(form.secondary) },
-                )
-            }
         }
         Expandable(dateOn) {
             Spacer(Modifier.height(8.dp))
@@ -393,24 +377,6 @@ private fun ReminderSheetContent(
                 )
             }
         }
-    }
-    AnimatedVisibility(
-        visible = zonePicker,
-        enter = slideInHorizontally { it },
-        exit = slideOutHorizontally { it },
-    ) {
-        TimeZonePicker(
-            selected = draft.zoneId,
-            onPick = { id ->
-                // The clock time stays as picked; an end date stays on the same calendar day.
-                val end = draft.repeatEndAt?.let {
-                    Formats.today(it, zone).atStartOfDay(ZoneId.of(id)).toInstant().toEpochMilli()
-                }
-                draft = draft.copy(zoneId = id, repeatEndAt = end)
-                zonePicker = false
-            },
-            onClose = { zonePicker = false },
-        )
     }
     if (repeatDialog) {
         RepeatCustomDialog(

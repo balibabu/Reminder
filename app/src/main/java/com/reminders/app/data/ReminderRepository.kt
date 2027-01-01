@@ -1,5 +1,6 @@
 package com.reminders.app.data
 
+import androidx.room.withTransaction
 import com.reminders.app.notify.NotificationHelper
 import com.reminders.app.schedule.Occurrences
 import com.reminders.app.schedule.ReminderScheduler
@@ -53,7 +54,21 @@ class ReminderRepository(
         )
     }
 
-    suspend fun updateList(list: ReminderList) = write { lists.update(list) }
+    suspend fun updateList(list: ReminderList) = write {
+        val stored = lists.getById(list.id) ?: return@write
+        lists.update(list.copy(position = stored.position))
+    }
+
+    suspend fun moveList(id: Long, targetId: Long) = write {
+        db.withTransaction {
+            val current = lists.getAll()
+            val reordered = current.moving(id, targetId)
+            if (reordered === current) return@withTransaction
+            reordered.forEachIndexed { position, list ->
+                if (list.position != position) lists.setPosition(list.id, position)
+            }
+        }
+    }
 
     suspend fun deleteList(list: ReminderList) = write {
         val ids = reminders.idsInList(list.id)
