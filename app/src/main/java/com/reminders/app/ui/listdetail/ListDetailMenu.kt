@@ -38,10 +38,9 @@ fun mainItems(
             trailing = { ChevronIcon(colors.textPrimary, size = 18.dp, strokeWidth = 2.dp) },
         ),
         ActionMenuItem(
-            "Show Completed",
+            if (showCompleted) "Hide Completed" else "Show Completed",
             onShowCompleted,
             icon = { EyeIcon(colors.textPrimary, size = 22.dp) },
-            trailing = if (showCompleted) menuCheck(colors.accent) else null,
         ),
         ActionMenuItem(
             "Delete List",

@@ -29,7 +29,7 @@ object Repeat {
     const val YEARLY = "YEARLY"
 
     val all = listOf(HOURLY, DAILY, WEEKLY, MONTHLY, YEARLY)
-    val units = listOf(DAILY to "Day", WEEKLY to "Week", MONTHLY to "Month", YEARLY to "Year")
+    val units = listOf(HOURLY to "Hour", DAILY to "Day", WEEKLY to "Week", MONTHLY to "Month", YEARLY to "Year")
 
     fun encode(unit: String, interval: Int): String = if (interval <= 1) unit else "$unit:$interval"
 

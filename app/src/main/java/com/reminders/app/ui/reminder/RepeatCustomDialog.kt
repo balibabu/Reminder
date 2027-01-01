@@ -78,16 +78,12 @@ fun RepeatCustomDialog(
         ) {
             Text("Custom Repeat", style = AppType.title3, color = colors.textPrimary)
             Spacer(Modifier.height(20.dp))
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
                 IntervalStepper(interval, onChange = { interval = it })
-                Spacer(Modifier.width(20.dp))
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Repeat.units.chunked(2).forEach { pair ->
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            pair.forEach { (value, name) ->
-                                UnitOption(name, selected = unit == value, onClick = { unit = value })
-                            }
-                        }
+                Spacer(Modifier.width(16.dp))
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Repeat.units.forEach { (value, name) ->
+                        UnitOption(name, selected = unit == value, onClick = { unit = value })
                     }
                 }
             }
@@ -95,7 +91,7 @@ fun RepeatCustomDialog(
             Row(Modifier.fillMaxWidth()) {
                 PillButton("Cancel", onClick = onDismiss, modifier = Modifier.weight(1f))
                 Spacer(Modifier.width(12.dp))
-                PillButton("OK", onClick = { onConfirm(unit, interval) }, modifier = Modifier.weight(1f), background = colors.accent)
+                PillButton("OK", onClick = { onConfirm(unit, interval) }, modifier = Modifier.weight(1f), background = colors.accent, contentColor = Color.White)
             }
         }
     }
@@ -107,8 +103,8 @@ private fun UnitOption(label: String, selected: Boolean, onClick: () -> Unit) {
     val fill by animateColorAsState(if (selected) colors.accent.copy(alpha = 0.22f) else colors.field, label = "unit")
     Box(
         Modifier
-            .width(76.dp)
-            .height(34.dp)
+            .width(120.dp)
+            .height(32.dp)
             .clip(RoundedCornerShape(10.dp))
             .background(fill)
             .border(1.dp, if (selected) colors.accent else Color.Transparent, RoundedCornerShape(10.dp))

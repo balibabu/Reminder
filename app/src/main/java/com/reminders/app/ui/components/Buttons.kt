@@ -10,6 +10,7 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.height
@@ -100,9 +101,10 @@ fun PillButton(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
     background: Color = AppTheme.colors.button,
+    contentColor: Color = AppTheme.colors.textPrimary,
 ) {
     val interaction = remember { MutableInteractionSource() }
-    CompositionLocalProvider(LocalContentColor provides AppTheme.colors.textPrimary) {
+    CompositionLocalProvider(LocalContentColor provides contentColor) {
         Row(
             modifier
                 .height(44.dp)
@@ -112,8 +114,9 @@ fun PillButton(
                 .clickable(enabled = enabled, onClick = onClick, indication = null, interactionSource = interaction)
                 .padding(horizontal = 20.dp),
             verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.Center,
         ) {
-            Text(text, style = AppType.body, color = if (enabled) AppTheme.colors.textPrimary else AppTheme.colors.textTertiary)
+            Text(text, style = AppType.body, color = if (enabled) contentColor else AppTheme.colors.textTertiary)
         }
     }
 }

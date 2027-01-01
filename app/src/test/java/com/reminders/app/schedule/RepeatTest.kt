@@ -23,6 +23,11 @@ class RepeatTest {
     }
 
     @Test
+    fun `custom repeat offers every unit`() {
+        assertEquals(Repeat.all, Repeat.units.map { it.first })
+    }
+
+    @Test
     fun `labels describe the interval`() {
         assertEquals("Never", Repeat.label(null))
         assertEquals("Hourly", Repeat.label("HOURLY"))

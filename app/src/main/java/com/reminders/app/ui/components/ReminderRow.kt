@@ -202,7 +202,6 @@ fun ReminderRow(
                     }
                 }
             }
-            RowDivider(startIndent = 54.dp)
         }
     }
 }
