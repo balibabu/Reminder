@@ -77,11 +77,30 @@ object AppType {
         fontSize = 13.sp,
         lineHeight = 18.sp,
     )
-    val reminderTitle = TextStyle(
+    // The reminder form. Inter runs wider than the iPhone's font, so these sit a point under iOS sizes.
+    val formRow = TextStyle(
         fontFamily = AppFonts.inter,
         fontWeight = FontWeight.Normal,
-        fontSize = 24.sp,
-        lineHeight = 30.sp,
+        fontSize = 16.sp,
+        lineHeight = 22.sp,
+    )
+    val formDetail = TextStyle(
+        fontFamily = AppFonts.inter,
+        fontWeight = FontWeight.Normal,
+        fontSize = 12.5.sp,
+        lineHeight = 18.sp,
+    )
+    val formHeader = TextStyle(
+        fontFamily = AppFonts.inter,
+        fontWeight = FontWeight.SemiBold,
+        fontSize = 16.sp,
+        lineHeight = 22.sp,
+    )
+    val reminderTitle = TextStyle(
+        fontFamily = AppFonts.inter,
+        fontWeight = FontWeight.SemiBold,
+        fontSize = 26.sp,
+        lineHeight = 34.sp,
     )
     val fieldName = TextStyle(
         fontFamily = AppFonts.inter,
@@ -92,8 +111,10 @@ object AppType {
     val wheel = TextStyle(
         fontFamily = AppFonts.inter,
         fontWeight = FontWeight.Normal,
-        fontSize = 24.sp,
-        lineHeight = 32.sp,
+        fontSize = 23.sp,
+        lineHeight = 30.sp,
+        // Equal-width digits, so numbers line up down the wheel.
+        fontFeatureSettings = "tnum",
     )
     val timeValue = TextStyle(
         fontFamily = AppFonts.inter,

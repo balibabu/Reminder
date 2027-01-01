@@ -11,7 +11,8 @@ import java.time.format.FormatStyle
 import java.time.temporal.ChronoUnit
 import java.util.Locale
 
-fun nextWholeHour(): LocalTime = LocalTime.now().plusHours(1).truncatedTo(ChronoUnit.HOURS)
+fun nextWholeHour(zone: ZoneId = ZoneId.systemDefault()): LocalTime =
+    LocalTime.now(zone).plusHours(1).truncatedTo(ChronoUnit.HOURS)
 
 object Formats {
     fun zone(zoneId: String?, fallback: ZoneId = ZoneId.systemDefault()): ZoneId =
@@ -65,7 +66,7 @@ object Formats {
             is24Hour -> DateTimeFormatter.ofPattern("HH:mm", locale)
             else -> DateTimeFormatter.ofPattern("h:mm a", locale)
         }
-        return Instant.ofEpochMilli(dueAt).atZone(zone).toLocalTime().format(formatter)
+        return Instant.ofEpochMilli(dueAt).atZone(zone).toLocalTime().format(formatter).replace('\u202F', ' ')
     }
 
     fun dueText(

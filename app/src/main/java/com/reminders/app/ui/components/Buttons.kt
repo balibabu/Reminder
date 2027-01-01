@@ -30,6 +30,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.font.FontWeight
@@ -74,12 +75,22 @@ fun CircleButton(
                 .pressScale(interaction)
                 .clip(CircleShape)
                 .background(background)
-                .then(if (outline) Modifier.border(1.dp, AppTheme.colors.textPrimary.copy(alpha = 0.1f), CircleShape) else Modifier)
+                .then(if (outline) Modifier.border(1.dp, glassRim(), CircleShape) else Modifier)
                 .clickable(enabled = enabled, onClick = onClick, indication = null, interactionSource = interaction),
             contentAlignment = Alignment.Center,
             content = content,
         )
     }
+}
+
+/** The lit edge of an iOS glass button: brightest at the top, faint at the sides. */
+@Composable
+private fun glassRim(): Brush {
+    val edge = if (AppTheme.colors.isDark) Color.White else Color.Black
+    val strength = if (AppTheme.colors.isDark) 1f else 0.4f
+    return Brush.verticalGradient(
+        listOf(edge.copy(alpha = 0.2f * strength), edge.copy(alpha = 0.04f * strength), edge.copy(alpha = 0.14f * strength)),
+    )
 }
 
 @Composable

@@ -6,6 +6,8 @@ import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -30,6 +32,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
@@ -45,21 +48,23 @@ import com.reminders.app.data.Repeat
 import com.reminders.app.ui.components.ActionMenu
 import com.reminders.app.ui.components.ActionMenuItem
 import com.reminders.app.ui.components.AppIcons
-import com.reminders.app.ui.components.Card
 import com.reminders.app.ui.components.ClockIcon
 import com.reminders.app.ui.components.ConfirmDialog
 import com.reminders.app.ui.components.Field
+import com.reminders.app.ui.components.FormCard
+import com.reminders.app.ui.components.FormDivider
+import com.reminders.app.ui.components.FormHeader
+import com.reminders.app.ui.components.GlobeIcon
 import com.reminders.app.ui.components.ListGlyph
 import com.reminders.app.ui.components.MonthCalendar
 import com.reminders.app.ui.components.RepeatIcon
-import com.reminders.app.ui.components.RowDivider
-import com.reminders.app.ui.components.SectionHeader
 import com.reminders.app.ui.components.SelectorIcon
 import com.reminders.app.ui.components.SheetScaffold
 import com.reminders.app.ui.components.ToggleRow
 import com.reminders.app.ui.components.ValueRow
 import com.reminders.app.ui.theme.AppTheme
 import com.reminders.app.ui.theme.AppType
+import com.reminders.app.ui.theme.form
 import com.reminders.app.ui.util.Formats
 import com.reminders.app.ui.util.LocalIs24Hour
 import com.reminders.app.ui.util.LocalNow
@@ -148,6 +153,8 @@ private fun ReminderSheetContent(
     var month by remember { mutableStateOf(YearMonth.from(draft.date ?: today)) }
     var repeatMenu by remember { mutableStateOf(false) }
     var repeatDialog by rememberSaveable { mutableStateOf(false) }
+    var zonePicker by rememberSaveable { mutableStateOf(false) }
+    val form = colors.form
     var discard by remember { mutableStateOf(false) }
     var listMenu by remember { mutableStateOf(false) }
     var calendarOpen by rememberSaveable { mutableStateOf(initial.hasDate && !initial.hasTime) }
@@ -197,7 +204,7 @@ private fun ReminderSheetContent(
 
     fun setTime(on: Boolean) {
         if (on) {
-            val time = nextWholeHour()
+            val time = nextWholeHour(zone)
             var date = draft.date ?: today
             // Late at night the next hour is past midnight: that means tomorrow, not this morning.
             if (date == today && time.hour < LocalTime.now(zone).hour) date = date.plusDays(1)
@@ -219,7 +226,7 @@ private fun ReminderSheetContent(
     val menuOffset = DpOffset(0.dp, 52.dp)
 
     SheetScaffold(
-        title = if (isEdit) "Edit Reminder" else "New Reminder",
+        title = if (isEdit) "Details" else "New Reminder",
         onClose = { requestClose() },
         onConfirm = {
             scope.launch {
@@ -230,39 +237,46 @@ private fun ReminderSheetContent(
         confirmEnabled = draft.title.isNotBlank(),
         dirty = draft != initial,
     ) {
-        Card(Modifier.padding(16.dp), background = colors.sheetCard) {
-            Column(Modifier.padding(16.dp)) {
+        FormCard(Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp)) {
+            Column(Modifier.padding(start = 16.dp, end = 16.dp, top = 19.5.dp, bottom = 17.dp)) {
                 Field(
                     value = draft.title,
-                    onValueChange = { draft = draft.copy(title = it) },
+                    onValueChange = { text ->
+                        // A long title wraps; Enter moves on to the notes instead of adding a line.
+                        if ('\n' in text) focus.moveFocus(FocusDirection.Down)
+                        draft = draft.copy(title = text.replace("\n", ""))
+                    },
                     placeholder = "Title",
                     modifier = Modifier.fillMaxWidth().focusRequester(titleFocus),
                     textStyle = AppType.reminderTitle,
+                    singleLine = false,
+                    maxLines = 4,
                     imeAction = ImeAction.Next,
                 )
-                Spacer(Modifier.height(8.dp))
+                Spacer(Modifier.height(17.dp))
                 Field(
                     value = draft.notes,
                     onValueChange = { draft = draft.copy(notes = it) },
                     placeholder = "Notes",
                     modifier = Modifier.fillMaxWidth(),
+                    textStyle = AppType.formRow,
                     singleLine = false,
-                    maxLines = 5,
+                    maxLines = 8,
                 )
             }
         }
-        SectionHeader("Date & Time")
-        Card(Modifier.padding(horizontal = 16.dp), background = colors.sheetCard) {
+        FormHeader("Date & Time")
+        FormCard(Modifier.padding(horizontal = 16.dp)) {
             ToggleRow(
                 title = "Date",
                 subtitle = if (dateOn) dateLabel else null,
                 checked = dateOn,
                 onCheckedChange = { setDate(it) },
                 onClick = { if (dateOn) { if (calendarOpen) calendarOpen = false else openCalendar() } },
-                icon = { Icon(AppIcons.Calendar, contentDescription = null, tint = colors.textSecondary, modifier = Modifier.size(22.dp)) },
+                icon = { Icon(AppIcons.Calendar, contentDescription = null, tint = form.secondary, modifier = Modifier.size(24.dp)) },
             )
             Expandable(dateOn && calendarOpen) {
-                RowDivider(startIndent = 60.dp)
+                FormDivider()
                 MonthCalendar(
                     month = month,
                     selected = draft.date,
@@ -275,37 +289,48 @@ private fun ReminderSheetContent(
                     },
                     modifier = Modifier.padding(bottom = 8.dp),
                 )
-                RowDivider(startIndent = 60.dp)
             }
+            // Full-width under an open picker, lined up with the titles between closed rows.
+            FormDivider(start = if (dateOn && calendarOpen) 16.dp else 60.dp)
             ToggleRow(
                 title = "Time",
                 subtitle = timeLabel,
                 checked = timeOn,
                 onCheckedChange = { setTime(it) },
                 onClick = { if (timeOn) { if (timeOpen) timeOpen = false else openTime() } },
-                icon = { ClockIcon(colors.textSecondary, size = 22.dp) },
+                icon = { ClockIcon(form.secondary) },
             )
             Expandable(timeOn && timeOpen) {
-                RowDivider(startIndent = 60.dp)
+                FormDivider()
                 TimeControls(
                     time = draft.time ?: lastTime[0],
                     onChange = { if (timeOn) draft = draft.copy(time = it) },
-                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                )
+            }
+            Expandable(timeOn) {
+                FormDivider(start = if (timeOpen) 16.dp else 60.dp)
+                ValueRow(
+                    title = "Time Zone",
+                    value = Formats.zoneLabel(draft.zoneId),
+                    onClick = {
+                        focus.clearFocus()
+                        zonePicker = true
+                    },
+                    icon = { GlobeIcon(form.secondary) },
                 )
             }
         }
         Expandable(dateOn) {
-            Spacer(Modifier.height(16.dp))
-            Card(Modifier.padding(horizontal = 16.dp), background = colors.sheetCard) {
+            Spacer(Modifier.height(8.dp))
+            FormCard(Modifier.padding(horizontal = 16.dp)) {
                 Box {
                     ValueRow(
                         title = "Repeat",
                         value = Repeat.label(draft.repeat),
                         onClick = { focus.clearFocus(); repeatMenu = true },
-                        icon = { RepeatIcon(colors.textSecondary, size = 22.dp) },
+                        icon = { RepeatIcon(form.secondary) },
                         showChevron = false,
-                        trailing = { SelectorIcon(colors.textSecondary) },
-                        valueColor = colors.textPrimary,
+                        trailing = { SelectorIcon(form.secondary) },
                     )
                     ActionMenu(
                         visible = repeatMenu,
@@ -331,7 +356,7 @@ private fun ReminderSheetContent(
                     )
                 }
                 Expandable(draft.repeat != null) {
-                    RowDivider(startIndent = 60.dp)
+                    FormDivider()
                     EndRepeatRow(
                         endAt = draft.repeatEndAt,
                         zone = zone,
@@ -342,15 +367,15 @@ private fun ReminderSheetContent(
                 }
             }
         }
-        SectionHeader("More Options")
-        Card(Modifier.padding(horizontal = 16.dp), background = colors.sheetCard) {
+        FormHeader("More Options")
+        FormCard(Modifier.padding(horizontal = 16.dp)) {
             Box {
                 ValueRow(
                     title = "List",
                     value = currentList?.name ?: "",
                     onClick = { focus.clearFocus(); listMenu = true },
                     icon = {
-                        ListGlyph(AppTheme.listColor(currentList?.color ?: ListColor.BLUE), 28.dp, icon = currentList?.icon)
+                        ListGlyph(AppTheme.listColor(currentList?.color ?: ListColor.BLUE), 24.dp, icon = currentList?.icon)
                     },
                 )
                 ActionMenu(
@@ -368,6 +393,24 @@ private fun ReminderSheetContent(
                 )
             }
         }
+    }
+    AnimatedVisibility(
+        visible = zonePicker,
+        enter = slideInHorizontally { it },
+        exit = slideOutHorizontally { it },
+    ) {
+        TimeZonePicker(
+            selected = draft.zoneId,
+            onPick = { id ->
+                // The clock time stays as picked; an end date stays on the same calendar day.
+                val end = draft.repeatEndAt?.let {
+                    Formats.today(it, zone).atStartOfDay(ZoneId.of(id)).toInstant().toEpochMilli()
+                }
+                draft = draft.copy(zoneId = id, repeatEndAt = end)
+                zonePicker = false
+            },
+            onClose = { zonePicker = false },
+        )
     }
     if (repeatDialog) {
         RepeatCustomDialog(

@@ -145,7 +145,7 @@ fun SheetScaffold(
             .fillMaxSize()
             .padding(top = statusBarTop)
             .offset { IntOffset(0, dragY.value.roundToInt()) }
-            .clip(RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp))
+            .clip(RoundedCornerShape(topStart = 38.dp, topEnd = 38.dp))
             .background(colors.sheetBackground)
             .windowInsetsPadding(WindowInsets.ime)
             .windowInsetsPadding(WindowInsets.navigationBars),
@@ -170,11 +170,11 @@ fun SheetScaffold(
                         }
                     },
                 )
-                .padding(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 8.dp)
+                .padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 2.dp)
                 .height(44.dp),
         ) {
             CircleButton(onClick = onClose, modifier = Modifier.align(Alignment.CenterStart), outline = true) {
-                Icon(AppIcons.Close, contentDescription = "Close", tint = colors.textPrimary, modifier = Modifier.size(22.dp))
+                Icon(AppIcons.SheetClose, contentDescription = "Close", tint = colors.textPrimary, modifier = Modifier.size(26.dp))
             }
             Text(
                 title,
@@ -199,10 +199,10 @@ fun SheetScaffold(
                     outline = true,
                 ) {
                     Icon(
-                        AppIcons.Check,
+                        AppIcons.SheetCheck,
                         contentDescription = "Done",
                         tint = if (confirmEnabled) Color.White else colors.textTertiary,
-                        modifier = Modifier.size(24.dp),
+                        modifier = Modifier.size(26.dp),
                     )
                 }
             }

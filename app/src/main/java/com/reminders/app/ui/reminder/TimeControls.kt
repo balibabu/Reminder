@@ -1,249 +1,327 @@
 package com.reminders.app.ui.reminder
 
-import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.slideOutVertically
-import androidx.compose.animation.togetherWith
-import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.calculateTargetValue
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.rememberSplineBasedDecay
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.combinedClickable
-import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.gestures.Orientation
+import androidx.compose.foundation.gestures.draggable
+import androidx.compose.foundation.gestures.rememberDraggableState
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import com.reminders.app.ui.components.ChevronDirection
-import com.reminders.app.ui.components.ChevronIcon
 import com.reminders.app.ui.theme.AppTheme
 import com.reminders.app.ui.theme.AppType
+import com.reminders.app.ui.theme.form
 import com.reminders.app.ui.util.LocalIs24Hour
+import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.launch
 import java.time.LocalTime
+import kotlin.math.abs
+import kotlin.math.cos
+import kotlin.math.max
+import kotlin.math.min
+import kotlin.math.roundToInt
+import kotlin.math.sin
+
+// The wheel is a drum seen from the front. These are measured from the iOS picker.
+private val WheelHeight = 216.dp
+private val Spacing = 32.dp
+private val Radius = 86.dp
+private const val STEP = 0.375f // radians between neighbouring numbers
+private const val HALF_PI = 1.5707964f
 
 private enum class Slot { HOUR, MINUTE }
 
 @Composable
 fun TimeControls(time: LocalTime?, onChange: (LocalTime) -> Unit, modifier: Modifier = Modifier) {
-    val colors = AppTheme.colors
     if (time == null) return
+    val colors = AppTheme.colors
     val is24Hour = LocalIs24Hour.current
-    val haptics = LocalHapticFeedback.current
-    val pm = time.hour >= 12
+    // Five-minute steps as on iOS. An exact minute that was typed or saved stays on the wheel too.
+    var typedMinute by remember { mutableStateOf(time.minute) }
+    val minutes = ((0..55 step 5) + typedMinute + time.minute).distinct().sorted()
     var editing by remember { mutableStateOf<Slot?>(null) }
-    var buffer by remember { mutableStateOf("") }
-
-    fun finish() {
-        editing = null
-        buffer = ""
+    val hourLabel = { hour: Int ->
+        if (is24Hour) hour.toString().padStart(2, '0') else ((hour + 11) % 12 + 1).toString()
     }
 
-    // Typed digits apply at once, so tapping Done on the sheet can't throw them away.
     fun type(slot: Slot, text: String) {
-        buffer = text
         val typed = text.toIntOrNull() ?: return
         onChange(
             when {
-                slot == Slot.MINUTE -> time.withMinute(typed.coerceIn(0, 59))
+                slot == Slot.MINUTE -> time.withMinute(typed.coerceIn(0, 59).also { typedMinute = it })
                 is24Hour -> time.withHour(typed.coerceIn(0, 23))
-                else -> time.withHour(typed.coerceIn(1, 12) % 12 + if (pm) 12 else 0)
+                else -> time.withHour(typed.coerceIn(1, 12) % 12 + if (time.hour >= 12) 12 else 0)
             },
         )
     }
 
-    fun step(slot: Slot, delta: Int) {
-        finish()
-        haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-        onChange(
-            when {
-                slot == Slot.MINUTE -> time.withMinute((time.minute + 60 + delta) % 60)
-                is24Hour -> time.withHour((time.hour + 24 + delta) % 24)
-                else -> time.withHour((time.hour % 12 + 12 + delta) % 12 + if (pm) 12 else 0)
-            },
+    Box(modifier.fillMaxWidth().height(WheelHeight).clipToBounds(), contentAlignment = Alignment.Center) {
+        // The pill that marks the chosen row.
+        Box(Modifier.fillMaxWidth().padding(horizontal = 14.dp).height(34.dp).background(colors.form.band, CircleShape))
+        // All 24 hours go round, so spinning past 11 turns AM into PM, as on iOS.
+        Wheel(
+            count = 24,
+            selected = time.hour,
+            label = hourLabel,
+            name = "Hour",
+            onSelect = { onChange(time.withHour(it)) },
+            onTapSelected = { editing = Slot.HOUR },
+            textAlign = TextAlign.End,
+            modifier = Modifier.offset(x = if (is24Hour) (-56).dp else (-93.5).dp).width(100.dp),
+            endPadding = 16,
         )
-    }
-
-    fun switchPeriod(toPm: Boolean) {
-        finish()
-        onChange(time.withHour(time.hour % 12 + if (toPm) 12 else 0))
-    }
-
-    fun edit(slot: Slot) {
-        editing = slot
-        buffer = ""
-    }
-
-    Row(
-        modifier.fillMaxWidth().padding(vertical = 4.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.Center,
-    ) {
-        ValueBox(
-            value = if (is24Hour) time.hour.toString().padStart(2, '0') else ((time.hour + 11) % 12 + 1).toString(),
-            position = time.hour,
-            editing = editing == Slot.HOUR,
-            buffer = buffer,
-            onEdit = { edit(Slot.HOUR) },
-            onType = { type(Slot.HOUR, it) },
-            onDone = { if (editing == Slot.HOUR) finish() },
-            onStep = { step(Slot.HOUR, it) },
-            longStep = 1,
-        )
-        Text(":", style = AppType.timeValue, color = colors.textPrimary, modifier = Modifier.padding(horizontal = 10.dp))
-        ValueBox(
-            value = time.minute.toString().padStart(2, '0'),
-            position = time.minute,
-            editing = editing == Slot.MINUTE,
-            buffer = buffer,
-            onEdit = { edit(Slot.MINUTE) },
-            onType = { type(Slot.MINUTE, it) },
-            onDone = { if (editing == Slot.MINUTE) finish() },
-            onStep = { step(Slot.MINUTE, it) },
-            longStep = 5,
-        )
+        key(minutes) {
+            Wheel(
+                count = minutes.size,
+                selected = minutes.indexOf(time.minute),
+                label = { minutes[it].toString().padStart(2, '0') },
+                name = "Minute",
+                onSelect = { onChange(time.withMinute(minutes[it])) },
+                onTapSelected = { editing = Slot.MINUTE },
+                modifier = Modifier.offset(x = if (is24Hour) 38.dp else (-4).dp).width(84.dp),
+            )
+        }
         if (!is24Hour) {
-            Spacer(Modifier.width(24.dp))
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                PeriodLabel("AM", selected = !pm, onClick = { switchPeriod(false) })
-                Spacer(Modifier.height(4.dp))
-                PeriodLabel("PM", selected = pm, onClick = { switchPeriod(true) })
+            Wheel(
+                count = 2,
+                selected = time.hour / 12,
+                label = { if (it == 0) "AM" else "PM" },
+                name = "AM or PM",
+                loop = false,
+                onSelect = { onChange(time.withHour(time.hour % 12 + it * 12)) },
+                modifier = Modifier.offset(x = 58.dp).width(60.dp),
+            )
+        }
+        // Tapping the chosen number types an exact value over it.
+        editing?.let { slot ->
+            key(slot) {
+                TypeBox(
+                    current = if (slot == Slot.MINUTE) time.minute.toString().padStart(2, '0') else hourLabel(time.hour),
+                    onType = { type(slot, it) },
+                    onDone = { if (editing == slot) editing = null },
+                    modifier = Modifier.offset(
+                        x = when {
+                            slot == Slot.HOUR -> if (is24Hour) (-36).dp else (-76).dp
+                            else -> if (is24Hour) 38.dp else (-4).dp
+                        },
+                    ),
+                )
             }
         }
     }
 }
 
 @Composable
-private fun ValueBox(
-    value: String,
-    position: Int,
-    editing: Boolean,
-    buffer: String,
-    onEdit: () -> Unit,
-    onType: (String) -> Unit,
-    onDone: () -> Unit,
-    onStep: (Int) -> Unit,
-    longStep: Int,
+private fun Wheel(
+    count: Int,
+    selected: Int,
+    label: (Int) -> String,
+    name: String,
+    onSelect: (Int) -> Unit,
+    modifier: Modifier = Modifier,
+    loop: Boolean = true,
+    onTapSelected: () -> Unit = {},
+    textAlign: TextAlign = TextAlign.Center,
+    endPadding: Int = 0,
 ) {
     val colors = AppTheme.colors
-    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        StepArrow(ChevronDirection.UP, onClick = { onStep(1) }, onLongClick = { onStep(longStep) })
-        Box(
-            Modifier
-                .width(72.dp)
-                .height(44.dp)
-                .background(colors.field, RoundedCornerShape(10.dp))
-                .then(if (editing) Modifier else Modifier.clickable(onClick = onEdit)),
-            contentAlignment = Alignment.Center,
-        ) {
-            if (editing) {
-                val focus = remember { FocusRequester() }
-                val keyboard = LocalSoftwareKeyboardController.current
-                var hadFocus by remember { mutableStateOf(false) }
-                LaunchedEffect(Unit) { focus.requestFocus() }
-                BasicTextField(
-                    value = buffer,
-                    onValueChange = { onType(it.filter(Char::isDigit).takeLast(2)) },
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .focusRequester(focus)
-                        .onFocusChanged {
-                            if (it.isFocused) hadFocus = true else if (hadFocus) onDone()
-                        },
-                    textStyle = AppType.timeValue.copy(color = colors.textPrimary, textAlign = TextAlign.Center),
-                    singleLine = true,
-                    cursorBrush = SolidColor(colors.accent),
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done),
-                    keyboardActions = KeyboardActions(onDone = {
-                        onDone()
-                        keyboard?.hide()
-                    }),
-                    decorationBox = { inner ->
-                        Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                            if (buffer.isEmpty()) Text(value, style = AppType.timeValue, color = colors.textTertiary)
-                            inner()
-                        }
-                    },
-                )
-            } else {
-                // Digits roll up or down, like an iOS picker wheel.
-                AnimatedContent(
-                    targetState = position to value,
-                    transitionSpec = {
-                        val way = if (targetState.first > initialState.first) 1 else -1
-                        (slideInVertically { it * way } + fadeIn()) togetherWith (slideOutVertically { -it * way } + fadeOut())
-                    },
-                    label = "digits",
-                ) { (_, text) ->
-                    Text(text, style = AppType.timeValue, color = colors.textPrimary, fontWeight = FontWeight.Medium)
-                }
+    val itemPx = with(LocalDensity.current) { Spacing.toPx() }
+    val radiusPx = with(LocalDensity.current) { Radius.toPx() }
+    val haptics = LocalHapticFeedback.current
+    val scope = rememberCoroutineScope()
+    val decay = rememberSplineBasedDecay<Float>()
+    // Scroll position in pixels: number n rests at n * itemPx.
+    val position = remember { Animatable(selected * itemPx) }
+    // True while a finger or a fling is moving this wheel.
+    var busy by remember { mutableStateOf(false) }
+    val center by remember(itemPx) { derivedStateOf { (position.value / itemPx).roundToInt() } }
+    val report by rememberUpdatedState(onSelect)
+
+    fun valueAt(index: Int) = if (loop) index.mod(count) else index.coerceIn(0, count - 1)
+
+    suspend fun settle(index: Int, velocity: Float) {
+        position.animateTo(index * itemPx, spring(dampingRatio = 1f, stiffness = 90f), initialVelocity = velocity)
+        report(valueAt(index))
+        busy = false
+    }
+
+    LaunchedEffect(Unit) {
+        snapshotFlow { center }.drop(1).collect {
+            if (busy) {
+                haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                report(valueAt(it))
             }
         }
-        StepArrow(ChevronDirection.DOWN, onClick = { onStep(-1) }, onLongClick = { onStep(-longStep) })
     }
-}
+    // Follow changes made elsewhere: another wheel, or typing.
+    LaunchedEffect(selected) {
+        if (busy) return@LaunchedEffect
+        val here = (position.value / itemPx).roundToInt()
+        var steps = selected - valueAt(here)
+        if (loop) steps = steps.mod(count).let { if (it > count / 2) it - count else it }
+        val target = (here + steps) * itemPx
+        // No motion when the number shown stays the same (the hour, after AM/PM is switched).
+        if (label(selected) == label(valueAt(here))) {
+            position.snapTo(target)
+        } else {
+            position.animateTo(target, spring(stiffness = Spring.StiffnessMediumLow))
+        }
+    }
 
-@OptIn(ExperimentalFoundationApi::class)
-@Composable
-private fun StepArrow(direction: ChevronDirection, onClick: () -> Unit, onLongClick: () -> Unit) {
+    val drag = rememberDraggableState { delta ->
+        scope.launch {
+            var next = position.value - delta
+            // A wheel that doesn't go round resists past its ends.
+            if (!loop && (next < 0f || next > (count - 1) * itemPx)) next = position.value - delta * 0.3f
+            position.snapTo(next)
+        }
+    }
+
     Box(
-        Modifier
-            .width(56.dp)
-            .height(32.dp)
-            .combinedClickable(onClick = onClick, onLongClick = onLongClick),
-        contentAlignment = Alignment.Center,
+        modifier
+            .fillMaxHeight()
+            .draggable(
+                state = drag,
+                orientation = Orientation.Vertical,
+                startDragImmediately = position.isRunning,
+                onDragStarted = {
+                    busy = true
+                    position.stop()
+                },
+                onDragStopped = { velocity ->
+                    var index = (decay.calculateTargetValue(position.value, -velocity) / itemPx).roundToInt()
+                    if (!loop) index = index.coerceIn(0, count - 1)
+                    settle(index, -velocity)
+                },
+            )
+            .semantics {
+                contentDescription = name
+                stateDescription = label(selected)
+            },
     ) {
-        ChevronIcon(AppTheme.colors.textSecondary, direction = direction, size = 20.dp, strokeWidth = 2.2.dp)
+        for (index in center - 4..center + 4) {
+            if (!loop && index !in 0 until count) continue
+            key(index) {
+                Text(
+                    label(valueAt(index)),
+                    style = AppType.wheel,
+                    color = colors.textPrimary,
+                    textAlign = textAlign,
+                    maxLines = 1,
+                    modifier = Modifier
+                        .align(Alignment.Center)
+                        .fillMaxWidth()
+                        .padding(end = endPadding.dp)
+                        // Each number moves, flattens and fades as it turns away round the drum.
+                        .graphicsLayer {
+                            val turns = index - position.value / itemPx
+                            val angle = (turns * STEP).coerceIn(-HALF_PI, HALF_PI)
+                            val away = abs(turns)
+                            translationY = radiusPx * sin(angle)
+                            val lens = 1f - 0.13f * min(away, 1f)
+                            scaleX = lens
+                            scaleY = lens * cos(angle)
+                            alpha = when {
+                                away >= HALF_PI / STEP -> 0f
+                                away < 1f -> 0.94f - 0.52f * away
+                                else -> max(0.42f - 0.07f * (away - 1f), 0f)
+                            }
+                        }
+                        .clickable(indication = null, interactionSource = null) {
+                            if (index == center) {
+                                onTapSelected()
+                            } else {
+                                scope.launch {
+                                    busy = true
+                                    settle(index, 0f)
+                                }
+                            }
+                        },
+                )
+            }
+        }
     }
 }
 
 @Composable
-private fun PeriodLabel(label: String, selected: Boolean, onClick: () -> Unit) {
+private fun TypeBox(current: String, onType: (String) -> Unit, onDone: () -> Unit, modifier: Modifier = Modifier) {
     val colors = AppTheme.colors
-    val fill by animateColorAsState(if (selected) colors.field else colors.sheetCard, label = "period")
-    Box(
-        Modifier
-            .width(56.dp)
-            .height(32.dp)
-            .background(fill, RoundedCornerShape(8.dp))
-            .clickable(onClick = onClick),
-        contentAlignment = Alignment.Center,
-    ) {
-        Text(
-            label,
-            style = AppType.body,
-            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
-            color = if (selected) colors.textPrimary else colors.textTertiary,
-        )
-    }
+    var buffer by remember { mutableStateOf("") }
+    var hadFocus by remember { mutableStateOf(false) }
+    val focus = remember { FocusRequester() }
+    val keyboard = LocalSoftwareKeyboardController.current
+    LaunchedEffect(Unit) { focus.requestFocus() }
+    BasicTextField(
+        value = buffer,
+        // Applied as typed, so tapping Done on the sheet can't throw it away.
+        onValueChange = {
+            buffer = it.filter(Char::isDigit).takeLast(2)
+            onType(buffer)
+        },
+        modifier = modifier
+            .width(52.dp)
+            .height(34.dp)
+            .background(colors.form.band)
+            .focusRequester(focus)
+            .onFocusChanged { if (it.isFocused) hadFocus = true else if (hadFocus) onDone() },
+        textStyle = AppType.wheel.copy(color = colors.textPrimary, textAlign = TextAlign.Center),
+        singleLine = true,
+        cursorBrush = SolidColor(colors.accent),
+        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done),
+        keyboardActions = KeyboardActions(onDone = {
+            onDone()
+            keyboard?.hide()
+        }),
+        decorationBox = { inner ->
+            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                if (buffer.isEmpty()) Text(current, style = AppType.wheel, color = colors.textTertiary)
+                inner()
+            }
+        },
+    )
 }

@@ -1,6 +1,9 @@
 package com.reminders.app.ui.components
 
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
@@ -22,6 +25,7 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.HorizontalDivider
@@ -30,6 +34,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
@@ -38,6 +43,7 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import com.reminders.app.ui.theme.AppTheme
 import com.reminders.app.ui.theme.AppType
+import com.reminders.app.ui.theme.form
 import kotlin.math.roundToInt
 
 /** A tap target that turns grey while held, like a row on iOS. */
@@ -96,12 +102,20 @@ fun IosSwitch(
     enabled: Boolean = true,
 ) {
     val colors = AppTheme.colors
-    val progress by animateFloatAsState(if (checked) 1f else 0f, label = "switch")
-    val track = lerpColor(colors.toggleOff, colors.green, progress)
+    val progress by animateFloatAsState(
+        targetValue = if (checked) 1f else 0f,
+        animationSpec = spring(dampingRatio = 0.8f, stiffness = 600f),
+        label = "switch",
+    )
+    val interaction = remember { MutableInteractionSource() }
+    val pressed by interaction.collectIsPressedAsState()
+    // The knob stretches while held, as on iOS.
+    val knobWidth by animateDpAsState(if (pressed) 44.dp else 38.dp, label = "knob")
+    val track = lerpColor(colors.toggleOff, colors.form.switchOn, progress.coerceIn(0f, 1f))
     val haptics = LocalHapticFeedback.current
     Box(
         modifier
-            .size(51.dp, 31.dp)
+            .size(64.dp, 28.dp)
             .clip(CircleShape)
             .background(track)
             .clickable(
@@ -111,15 +125,15 @@ fun IosSwitch(
                     onCheckedChange(!checked)
                 },
                 indication = null,
-                interactionSource = null,
+                interactionSource = interaction,
             ),
         contentAlignment = Alignment.CenterStart,
     ) {
         Box(
             Modifier
-                .padding(2.dp)
-                .size(27.dp)
-                .offset { IntOffset((20.dp.toPx() * progress).roundToInt(), 0) }
+                .padding(horizontal = 2.dp)
+                .offset { IntOffset(((60.dp - knobWidth).toPx() * progress).roundToInt(), 0) }
+                .size(knobWidth, 24.dp)
                 .shadow(2.dp, CircleShape)
                 .background(Color.White, CircleShape),
         )
@@ -148,17 +162,21 @@ fun ToggleRow(
     Row(
         modifier
             .fillMaxWidth()
-            .heightIn(min = 52.dp)
+            // The row grows smoothly when the chosen date or time appears under the title.
+            .animateContentSize()
+            // Fixed iOS heights; text line heights can't be relied on for these.
+            .heightIn(min = if (subtitle != null) 65.dp else 52.dp)
             .then(if (onClick != null) Modifier.highlightClickable(enabled, onClick) else Modifier)
-            .padding(horizontal = 16.dp, vertical = 6.dp),
+            .padding(start = 18.dp, end = 16.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(Modifier.size(24.dp), contentAlignment = Alignment.Center) { icon() }
-        Spacer(Modifier.width(20.dp))
-        Column(Modifier.weight(1f)) {
-            Text(title, style = AppType.body, color = if (enabled) colors.textPrimary else colors.textTertiary)
+        Spacer(Modifier.width(18.dp))
+        Column(Modifier.weight(1f).padding(vertical = 8.dp)) {
+            Text(title, style = AppType.formRow, color = if (enabled) colors.textPrimary else colors.textTertiary)
             if (subtitle != null) {
-                Text(subtitle, style = AppType.subheadline, color = colors.accent)
+                Spacer(Modifier.height(2.dp))
+                Text(subtitle, style = AppType.formDetail, color = colors.accent)
             }
         }
         IosSwitch(checked = checked, onCheckedChange = onCheckedChange, enabled = enabled)
@@ -182,20 +200,54 @@ fun ValueRow(
             .fillMaxWidth()
             .height(52.dp)
             .highlightClickable(onClick = onClick)
-            .padding(horizontal = 16.dp),
+            .padding(start = 18.dp, end = 16.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(Modifier.size(24.dp), contentAlignment = Alignment.Center) { icon() }
-        Spacer(Modifier.width(20.dp))
-        Text(title, style = AppType.body, color = colors.textPrimary, modifier = Modifier.weight(1f))
-        Text(value, style = AppType.body, color = valueColor ?: colors.textSecondary)
+        Spacer(Modifier.width(18.dp))
+        Text(title, style = AppType.formRow, color = colors.textPrimary, modifier = Modifier.weight(1f))
+        Text(
+            value,
+            style = AppType.formRow,
+            color = valueColor ?: colors.form.secondary,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.widthIn(max = 180.dp),
+        )
         if (trailing != null) {
             Spacer(Modifier.width(6.dp))
             trailing()
         }
         if (showChevron) {
             Spacer(Modifier.width(8.dp))
-            ChevronIcon(colors.textSecondary, size = 18.dp, strokeWidth = 2.dp)
+            ChevronIcon(colors.form.chevron, size = 16.dp, strokeWidth = 2.dp)
         }
     }
+}
+
+/** A rounded group of rows on the reminder sheet. */
+@Composable
+fun FormCard(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
+    Card(modifier.fillMaxWidth(), cornerRadius = 26.dp, background = AppTheme.colors.sheetCard, content = content)
+}
+
+/** A title above a group on the reminder sheet. */
+@Composable
+fun FormHeader(text: String) {
+    Text(
+        text,
+        style = AppType.formHeader,
+        color = AppTheme.colors.form.secondary,
+        modifier = Modifier.padding(start = 32.dp, end = 32.dp, top = 25.dp, bottom = 11.5.dp),
+    )
+}
+
+/** A separator inset from both edges: [start] 60 lines it up with the row titles. */
+@Composable
+fun FormDivider(start: Dp = 60.dp) {
+    HorizontalDivider(
+        modifier = Modifier.padding(start = start, end = 16.dp),
+        thickness = 1.dp,
+        color = AppTheme.colors.form.divider,
+    )
 }

@@ -86,8 +86,9 @@ object AppIcons {
     }
     val Calendar by lazy {
         glyph("calendar") {
-            line("M7 5h10a3 3 0 0 1 3 3v9a3 3 0 0 1 -3 3H7a3 3 0 0 1 -3 -3V8a3 3 0 0 1 3 -3z")
-            line("M4 10h16M8.5 3.4v3.2M15.5 3.4v3.2")
+            line("M6.5 5h11a2.5 2.5 0 0 1 2.5 2.5v9a2.5 2.5 0 0 1 -2.5 2.5h-11A2.5 2.5 0 0 1 4 16.5v-9A2.5 2.5 0 0 1 6.5 5z", 1.6f)
+            solid("M4 8.4V7.5A2.5 2.5 0 0 1 6.5 5h11A2.5 2.5 0 0 1 20 7.5v0.9z")
+            line("M10.7 11.6h0.01M13.3 11.6h0.01M15.9 11.6h0.01M8.1 14h0.01M10.7 14h0.01M13.3 14h0.01M15.9 14h0.01M8.1 16.4h0.01M10.7 16.4h0.01M13.3 16.4h0.01", 1.5f)
         }
     }
     /** Calendar with a solid header; the Today tile writes the date inside it. */
@@ -116,10 +117,20 @@ object AppIcons {
     }
     val Clock by lazy {
         glyph("clock") {
-            line("M3.5 12a8.5 8.5 0 1 0 17 0a8.5 8.5 0 1 0 -17 0z")
-            line("M12 7.2V12l3.3 2.1")
+            line("M4.3 12a7.7 7.7 0 1 0 15.4 0a7.7 7.7 0 1 0 -15.4 0z", 1.6f)
+            line("M12 7.2V12H7.8", 1.6f)
         }
     }
+    val Globe by lazy {
+        glyph("globe") {
+            line("M4.3 12a7.7 7.7 0 1 0 15.4 0a7.7 7.7 0 1 0 -15.4 0z", 1.3f)
+            line("M8.6 12a3.4 7.7 0 1 0 6.8 0a3.4 7.7 0 1 0 -6.8 0z", 1.3f)
+            line("M12 4.3v15.4M4.3 12h15.4M5.6 7.9h12.8M5.6 16.1h12.8", 1.3f)
+        }
+    }
+    /** The two round buttons at the top of a sheet. */
+    val SheetClose by lazy { glyph("sheetClose") { line("M5 5l14 14M19 5L5 19", 1.9f) } }
+    val SheetCheck by lazy { glyph("sheetCheck") { line("M4.5 13l5 6L19.5 5", 1.9f) } }
     val Repeat by lazy {
         glyph("repeat") {
             line("M4 11.5v-1A3.5 3.5 0 0 1 7.5 7H19")
@@ -356,6 +367,10 @@ fun SelectorIcon(tint: Color, modifier: Modifier = Modifier, size: Dp = 14.dp, s
         drawPath(down, tint, style = Stroke(stroke, cap = StrokeCap.Round, join = StrokeJoin.Round))
     }
 }
+
+@Composable
+fun GlobeIcon(tint: Color, modifier: Modifier = Modifier, size: Dp = 24.dp) =
+    SizedIcon(AppIcons.Globe, tint, size, modifier)
 
 @Composable
 fun ClockIcon(tint: Color, modifier: Modifier = Modifier, size: Dp = 24.dp) =

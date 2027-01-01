@@ -44,6 +44,7 @@ import com.reminders.app.ui.theme.AppType
 import com.reminders.app.ui.util.Formats
 import com.reminders.app.ui.util.LocalIs24Hour
 import com.reminders.app.ui.util.LocalNow
+import java.time.ZoneId
 
 private data class Pill(val label: String, val background: Color, val onClick: () -> Unit)
 
@@ -88,7 +89,8 @@ fun ReminderRow(
     val colors = AppTheme.colors
     val now = LocalNow.current
     val is24Hour = LocalIs24Hour.current
-    val zone = remember(reminder.zoneId) { Formats.zone(reminder.zoneId) }
+    // Timed reminders show when they ring here; a date-only one keeps the date it was given.
+    val zone = if (reminder.hasTime) ZoneId.systemDefault() else Formats.zone(reminder.zoneId)
     val dueText = reminder.dueAt?.let { Formats.dueText(it, reminder.hasTime, zone, now, is24Hour = is24Hour) }
     val overdue = !reminder.isCompleted && reminder.dueAt?.let { Formats.isOverdue(it, reminder.hasTime, now, zone) } == true
     val pills = listOfNotNull(

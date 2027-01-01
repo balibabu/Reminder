@@ -73,3 +73,30 @@ val LightColors = AppColors(
     scrim = Color.Black.copy(alpha = 0.3f),
     isDark = false,
 )
+
+/** Colours of the reminder form, measured from the iPhone's "Details" sheet. */
+data class FormColors(
+    val secondary: Color,
+    val divider: Color,
+    val band: Color,
+    val chevron: Color,
+    val switchOn: Color,
+)
+
+private val DarkForm = FormColors(
+    secondary = Color(0xFF9B9BA2),
+    divider = Color(0xFF404042),
+    band = Color(0xFF39393C),
+    chevron = Color(0xFF66666A),
+    switchOn = Color(0xFF30D158),
+)
+
+private val LightForm = FormColors(
+    secondary = Color(0xFF85858B),
+    divider = Color(0xFFE2E2E4),
+    band = Color(0xFFEDEDEF),
+    chevron = Color(0xFFBFBFC3),
+    switchOn = Color(0xFF34C759),
+)
+
+val AppColors.form: FormColors get() = if (isDark) DarkForm else LightForm

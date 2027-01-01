@@ -28,6 +28,7 @@ import com.reminders.app.ui.components.MonthCalendar
 import com.reminders.app.ui.components.SelectorIcon
 import com.reminders.app.ui.components.ValueRow
 import com.reminders.app.ui.theme.AppTheme
+import com.reminders.app.ui.theme.form
 import com.reminders.app.ui.util.Formats
 import com.reminders.app.ui.util.LocalNow
 import java.time.LocalDate
@@ -56,10 +57,9 @@ fun EndRepeatRow(
                 title = "End Repeat",
                 value = label,
                 onClick = { menu = true },
-                icon = { FlagIcon(colors.textSecondary, size = 22.dp) },
+                icon = { FlagIcon(colors.form.secondary) },
                 showChevron = false,
-                trailing = { SelectorIcon(colors.textSecondary) },
-                valueColor = colors.textPrimary,
+                trailing = { SelectorIcon(colors.form.secondary) },
             )
             ActionMenu(
                 visible = menu,
