@@ -247,6 +247,44 @@ class OccurrencesTest {
     }
 
     @Test
+    fun `completing the last counted occurrence keeps the reminder completed`() {
+        val anchor = at("2026-12-24", "09:00")
+        val limited = reminder(at("2026-12-26", "09:00"), repeat = "DAILY").copy(anchorAt = anchor, repeatEndCount = 3)
+        val result = Occurrences.withCompletion(limited, completed = true, now = at("2026-12-26", "09:05"), fallbackZone = kathmandu)
+        assertTrue(result.isCompleted)
+        assertNull(Occurrences.nextAlarmTime(result, at("2026-12-26", "09:05"), kathmandu))
+    }
+
+    @Test
+    fun `completing before the count is used up advances to the next occurrence`() {
+        val anchor = at("2026-12-24", "09:00")
+        val limited = reminder(at("2026-12-25", "09:00"), repeat = "DAILY").copy(anchorAt = anchor, repeatEndCount = 3)
+        val result = Occurrences.withCompletion(limited, completed = true, now = at("2026-12-25", "09:05"), fallbackZone = kathmandu)
+        assertFalse(result.isCompleted)
+        assertEquals(at("2026-12-26", "09:00"), result.dueAt)
+    }
+
+    @Test
+    fun `the count is measured from the series start across month ends`() {
+        var item = reminder(at("2027-01-31", "09:00"), repeat = "MONTHLY").copy(repeatEndCount = 2)
+        item = Occurrences.withCompletion(item, true, at("2027-01-31", "09:05"), kathmandu)
+        assertEquals(at("2027-02-28", "09:00"), item.dueAt)
+        item = Occurrences.withCompletion(item, true, at("2027-02-28", "09:05"), kathmandu)
+        assertTrue(item.isCompleted)
+    }
+
+    @Test
+    fun `an end count survives only on a repeating reminder with a whole number`() {
+        val draft = ReminderDraft(
+            title = "x", listId = 1, date = LocalDate.parse("2027-01-10"), zoneId = kathmandu.id,
+            repeat = "DAILY", repeatEndCount = 4,
+        )
+        assertEquals(4, Occurrences.applyDraft(null, draft, 0L).repeatEndCount)
+        assertNull(Occurrences.applyDraft(null, draft.copy(repeatEndCount = 0), 0L).repeatEndCount)
+        assertNull(Occurrences.applyDraft(null, draft.copy(repeat = null), 0L).repeatEndCount)
+    }
+
+    @Test
     fun `an end date before the due date is dropped`() {
         val draft = ReminderDraft(
             title = "x", listId = 1, date = LocalDate.parse("2027-01-10"), zoneId = kathmandu.id,

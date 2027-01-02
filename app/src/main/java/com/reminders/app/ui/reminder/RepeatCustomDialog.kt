@@ -1,12 +1,9 @@
 package com.reminders.app.ui.reminder
 
-import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -14,11 +11,10 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.foundation.text.KeyboardActions
-import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -30,23 +26,20 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.platform.LocalSoftwareKeyboardController
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.reminders.app.data.Repeat
-import com.reminders.app.ui.components.ChevronDirection
-import com.reminders.app.ui.components.ChevronIcon
+import com.reminders.app.ui.components.ActionMenu
+import com.reminders.app.ui.components.ActionMenuItem
+import com.reminders.app.ui.components.AppIcons
+import com.reminders.app.ui.components.NumberStepper
 import com.reminders.app.ui.components.PillButton
+import com.reminders.app.ui.components.SelectorIcon
 import com.reminders.app.ui.theme.AppTheme
 import com.reminders.app.ui.theme.AppType
 
@@ -59,6 +52,8 @@ fun RepeatCustomDialog(
     val colors = AppTheme.colors
     var unit by rememberSaveable { mutableStateOf(initial?.first ?: Repeat.WEEKLY) }
     var interval by rememberSaveable { mutableStateOf(initial?.second ?: 1) }
+    var unitMenu by remember { mutableStateOf(false) }
+    val unitLabel = Repeat.units.firstOrNull { it.first == unit }?.second ?: "Week"
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         val appear = remember { Animatable(0f) }
         LaunchedEffect(Unit) { appear.animateTo(1f, spring(dampingRatio = 0.85f, stiffness = 500f)) }
@@ -79,12 +74,42 @@ fun RepeatCustomDialog(
             Text("Custom Repeat", style = AppType.title3, color = colors.textPrimary)
             Spacer(Modifier.height(20.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
-                IntervalStepper(interval, onChange = { interval = it })
-                Spacer(Modifier.width(16.dp))
-                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Repeat.units.forEach { (value, name) ->
-                        UnitOption(name, selected = unit == value, onClick = { unit = value })
+                NumberStepper(interval, onChange = { interval = it })
+                Spacer(Modifier.width(12.dp))
+                Box {
+                    Row(
+                        Modifier
+                            .height(48.dp)
+                            .width(148.dp)
+                            .clip(RoundedCornerShape(10.dp))
+                            .background(colors.field)
+                            .clickable { unitMenu = true }
+                            .padding(start = 14.dp, end = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(
+                            unitLabel,
+                            style = AppType.body,
+                            color = colors.textPrimary,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f),
+                        )
+                        SelectorIcon(colors.textSecondary)
                     }
+                    ActionMenu(
+                        visible = unitMenu,
+                        items = Repeat.units.map { (value, name) ->
+                            ActionMenuItem(
+                                label = name,
+                                onClick = { unit = value },
+                                trailing = if (unit == value) check(colors.accent) else null,
+                            )
+                        },
+                        onDismiss = { unitMenu = false },
+                        offset = DpOffset(0.dp, 54.dp),
+                        width = 200.dp,
+                    )
                 }
             }
             Spacer(Modifier.height(24.dp))
@@ -97,102 +122,6 @@ fun RepeatCustomDialog(
     }
 }
 
-@Composable
-private fun UnitOption(label: String, selected: Boolean, onClick: () -> Unit) {
-    val colors = AppTheme.colors
-    val fill by animateColorAsState(if (selected) colors.accent.copy(alpha = 0.22f) else colors.field, label = "unit")
-    Box(
-        Modifier
-            .width(120.dp)
-            .height(32.dp)
-            .clip(RoundedCornerShape(10.dp))
-            .background(fill)
-            .border(1.dp, if (selected) colors.accent else Color.Transparent, RoundedCornerShape(10.dp))
-            .clickable(onClick = onClick),
-        contentAlignment = Alignment.Center,
-    ) {
-        Text(
-            label,
-            style = AppType.subheadline,
-            color = if (selected) colors.accent else colors.textPrimary,
-            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
-        )
-    }
-}
-
-@Composable
-private fun IntervalStepper(value: Int, onChange: (Int) -> Unit) {
-    val colors = AppTheme.colors
-    var editing by remember { mutableStateOf(false) }
-    var buffer by remember { mutableStateOf("") }
-
-    fun finish() {
-        editing = false
-        buffer = ""
-    }
-
-    fun step(delta: Int) {
-        finish()
-        onChange((value + delta).coerceIn(1, 999))
-    }
-
-    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        StepArrow(ChevronDirection.UP, onClick = { step(1) })
-        Box(
-            Modifier
-                .width(84.dp)
-                .height(48.dp)
-                .background(colors.field, RoundedCornerShape(10.dp))
-                .then(if (editing) Modifier else Modifier.clickable {
-                    editing = true
-                    buffer = ""
-                }),
-            contentAlignment = Alignment.Center,
-        ) {
-            if (editing) {
-                val focus = remember { FocusRequester() }
-                val keyboard = LocalSoftwareKeyboardController.current
-                LaunchedEffect(Unit) { focus.requestFocus() }
-                BasicTextField(
-                    value = buffer,
-                    // Applied as typed, so pressing OK can't lose the number.
-                    onValueChange = { text ->
-                        buffer = text.filter(Char::isDigit).take(3)
-                        buffer.toIntOrNull()?.let { onChange(it.coerceIn(1, 999)) }
-                    },
-                    modifier = Modifier.fillMaxWidth().focusRequester(focus),
-                    textStyle = AppType.timeValue.copy(color = colors.textPrimary, textAlign = TextAlign.Center),
-                    singleLine = true,
-                    cursorBrush = SolidColor(colors.accent),
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done),
-                    keyboardActions = KeyboardActions(onDone = {
-                        finish()
-                        keyboard?.hide()
-                    }),
-                    decorationBox = { inner ->
-                        Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                            if (buffer.isEmpty()) Text(value.toString(), style = AppType.timeValue, color = colors.textTertiary)
-                            inner()
-                        }
-                    },
-                )
-            } else {
-                Text(value.toString(), style = AppType.timeValue, color = colors.textPrimary, fontWeight = FontWeight.Medium)
-            }
-        }
-        StepArrow(ChevronDirection.DOWN, onClick = { step(-1) })
-    }
-}
-
-@Composable
-private fun StepArrow(direction: ChevronDirection, onClick: () -> Unit) {
-    Box(
-        Modifier
-            .width(64.dp)
-            .height(32.dp)
-            .clickable(onClick = onClick),
-        contentAlignment = Alignment.Center,
-    ) {
-        ChevronIcon(AppTheme.colors.textSecondary, direction = direction, size = 20.dp, strokeWidth = 2.2.dp)
-    }
+private fun check(tint: Color): @Composable () -> Unit = {
+    Icon(AppIcons.Check, contentDescription = "Selected", tint = tint, modifier = Modifier.size(20.dp))
 }

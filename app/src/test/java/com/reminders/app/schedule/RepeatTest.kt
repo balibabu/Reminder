@@ -30,6 +30,8 @@ class RepeatTest {
     @Test
     fun `labels describe the interval`() {
         assertEquals("Never", Repeat.label(null))
+        assertEquals("Every Minute", Repeat.label("MINUTELY"))
+        assertEquals("Every 5 Minutes", Repeat.label("MINUTELY:5"))
         assertEquals("Hourly", Repeat.label("HOURLY"))
         assertEquals("Every 3 Hours", Repeat.label("HOURLY:3"))
         assertEquals("Daily", Repeat.label("DAILY"))
@@ -41,7 +43,7 @@ class RepeatTest {
 
     @Test
     fun `malformed values fall back safely`() {
-        assertEquals("Never", Repeat.label("MINUTELY:3"))
+        assertEquals("Never", Repeat.label("SECONDLY:3"))
         assertEquals("Never", Repeat.label(""))
         assertEquals("Monthly", Repeat.label("MONTHLY:x"))
         assertEquals("Daily", Repeat.label("DAILY:0"))
@@ -78,6 +80,18 @@ class RepeatTest {
     }
 
     @Test
+    fun `the repeat menu leaves fine intervals to custom`() {
+        assertEquals(listOf("DAILY", "WEEKLY", "MONTHLY", "YEARLY"), Repeat.quick)
+    }
+
+    @Test
+    fun `minute repeats stay on the minute`() {
+        val start = at("2026-12-01")
+        assertEquals(start + 15 * 60_000L, Occurrences.nextAfter(start, "MINUTELY:15", zone, start))
+        assertEquals(start + 30 * 60_000L, Occurrences.nextAfter(start, "MINUTELY:15", zone, start + 15 * 60_000L))
+    }
+
+    @Test
     fun `hourly repeats on the hour`() {
         val start = at("2026-12-01")
         val next = Occurrences.nextAfter(start, "HOURLY", zone, start)
@@ -96,6 +110,6 @@ class RepeatTest {
     @Test
     fun `unknown unit never repeats`() {
         val start = at("2026-12-01")
-        assertNull(Occurrences.nextAfter(start, "MINUTELY:3", zone, start))
+        assertNull(Occurrences.nextAfter(start, "SECONDLY:3", zone, start))
     }
 }

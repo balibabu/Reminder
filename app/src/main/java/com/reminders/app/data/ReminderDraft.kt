@@ -15,6 +15,7 @@ data class ReminderDraft(
     val zoneId: String = ZoneId.systemDefault().id,
     val repeat: String? = null,
     val repeatEndAt: Long? = null,
+    val repeatEndCount: Int? = null,
 ) : java.io.Serializable {
     val hasDate: Boolean get() = date != null
     val hasTime: Boolean get() = time != null
@@ -36,6 +37,7 @@ data class ReminderDraft(
                 zoneId = zone.id,
                 repeat = reminder.repeat,
                 repeatEndAt = reminder.repeatEndAt,
+                repeatEndCount = reminder.repeatEndCount,
             )
         }
 

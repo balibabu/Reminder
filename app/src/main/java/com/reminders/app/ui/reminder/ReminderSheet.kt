@@ -318,7 +318,7 @@ private fun ReminderSheetContent(
                     )
                     ActionMenu(
                         visible = repeatMenu,
-                        items = (listOf<String?>(null) + Repeat.all).map { option ->
+                        items = (listOf<String?>(null) + Repeat.quick).map { option ->
                             ActionMenuItem(
                                 label = Repeat.label(option),
                                 onClick = {
@@ -333,7 +333,9 @@ private fun ReminderSheetContent(
                                 repeatMenu = false
                                 repeatDialog = true
                             },
-                            trailing = if (Repeat.parse(draft.repeat)?.second?.let { it > 1 } == true) checkmark(colors.accent) else null,
+                            trailing = if (Repeat.parse(draft.repeat)?.let { (unit, n) -> n > 1 || unit !in Repeat.quick } == true) {
+                                checkmark(colors.accent)
+                            } else null,
                         ),
                         onDismiss = { repeatMenu = false },
                         offset = menuOffset,
@@ -343,10 +345,11 @@ private fun ReminderSheetContent(
                     FormDivider()
                     EndRepeatRow(
                         endAt = draft.repeatEndAt,
+                        endCount = draft.repeatEndCount,
                         zone = zone,
                         today = today,
                         startDate = draft.date ?: today,
-                        onChange = { draft = draft.copy(repeatEndAt = it) },
+                        onChange = { at, count -> draft = draft.copy(repeatEndAt = at, repeatEndCount = count) },
                     )
                 }
             }

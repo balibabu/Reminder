@@ -7,7 +7,7 @@ import androidx.room.Room
 import androidx.room.RoomDatabase
 import androidx.sqlite.db.SupportSQLiteDatabase
 
-@Database(entities = [ReminderList::class, Reminder::class], version = 3, exportSchema = false)
+@Database(entities = [ReminderList::class, Reminder::class], version = 4, exportSchema = false)
 abstract class AppDatabase : RoomDatabase() {
     abstract fun listDao(): ReminderListDao
     abstract fun reminderDao(): ReminderDao
@@ -26,12 +26,18 @@ abstract class AppDatabase : RoomDatabase() {
             }
         }
 
+        private val MIGRATION_3_4 = object : Migration(3, 4) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE reminders ADD COLUMN repeatEndCount INTEGER")
+            }
+        }
+
         fun build(context: Context): AppDatabase = Room.databaseBuilder(
             context.createDeviceProtectedStorageContext(),
             AppDatabase::class.java,
             "reminders.db",
         )
-            .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
+            .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
             .build()
     }
 }

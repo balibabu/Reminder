@@ -150,6 +150,7 @@ class ReminderRepository(
                         id = 0,
                         repeat = null,
                         repeatEndAt = null,
+                        repeatEndCount = null,
                         anchorAt = null,
                         isCompleted = true,
                         completedAt = now,

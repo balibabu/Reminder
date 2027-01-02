@@ -7,6 +7,7 @@ import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -48,14 +49,19 @@ import kotlin.math.roundToInt
 
 /** A tap target that turns grey while held, like a row on iOS. */
 @Composable
-fun Modifier.highlightClickable(enabled: Boolean = true, onClick: () -> Unit): Modifier {
+fun Modifier.highlightClickable(enabled: Boolean = true, onLongClick: (() -> Unit)? = null, onClick: () -> Unit): Modifier {
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
     val alpha by animateFloatAsState(if (pressed) 1f else 0f, tween(if (pressed) 0 else 300), label = "press")
     val highlight = AppTheme.colors.highlight
+    val click = if (onLongClick == null) {
+        Modifier.clickable(enabled = enabled, onClick = onClick, indication = null, interactionSource = interaction)
+    } else {
+        Modifier.combinedClickable(enabled = enabled, onClick = onClick, onLongClick = onLongClick, indication = null, interactionSource = interaction)
+    }
     return this
         .drawBehind { if (alpha > 0f) drawRect(highlight, alpha = alpha) }
-        .clickable(enabled = enabled, onClick = onClick, indication = null, interactionSource = interaction)
+        .then(click)
 }
 
 @Composable
@@ -166,7 +172,7 @@ fun ToggleRow(
             .animateContentSize()
             // Fixed iOS heights; text line heights can't be relied on for these.
             .heightIn(min = if (subtitle != null) 65.dp else 52.dp)
-            .then(if (onClick != null) Modifier.highlightClickable(enabled, onClick) else Modifier)
+            .then(if (onClick != null) Modifier.highlightClickable(enabled = enabled, onClick = onClick) else Modifier)
             .padding(start = 18.dp, end = 16.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {

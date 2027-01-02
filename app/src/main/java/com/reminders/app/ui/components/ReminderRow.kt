@@ -1,5 +1,9 @@
 package com.reminders.app.ui.components
 
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
+import android.widget.Toast
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Spring
@@ -34,6 +38,9 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -89,6 +96,8 @@ fun ReminderRow(
     val colors = AppTheme.colors
     val now = LocalNow.current
     val is24Hour = LocalIs24Hour.current
+    val context = LocalContext.current
+    val haptics = LocalHapticFeedback.current
     // Timed reminders show when they ring here; a date-only one keeps the date it was given.
     val zone = if (reminder.hasTime) ZoneId.systemDefault() else Formats.zone(reminder.zoneId)
     val dueText = reminder.dueAt?.let { Formats.dueText(it, reminder.hasTime, zone, now, is24Hour = is24Hour) }
@@ -145,7 +154,14 @@ fun ReminderRow(
             Modifier
                 .fillMaxWidth()
                 .background(colors.background)
-                .highlightClickable { if (revealed) onRevealedChange(false) else onClick() },
+                .highlightClickable(
+                    onLongClick = {
+                        haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                        val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+                        clipboard.setPrimaryClip(ClipData.newPlainText("Reminder title", reminder.title))
+                        Toast.makeText(context, "Copied", Toast.LENGTH_SHORT).show()
+                    },
+                ) { if (revealed) onRevealedChange(false) else onClick() },
         ) {
             Row(Modifier.fillMaxWidth().heightIn(min = 46.dp).padding(start = 8.dp, end = 16.dp)) {
                 // The touch area is larger than the circle drawn in it.

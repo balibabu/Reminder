@@ -22,8 +22,9 @@ Do not *force stop* the app in system settings: Android cancels all alarms for a
 
 * Every reminder with a time gets its own exact alarm (`setExactAndAllowWhileIdle`), request code = reminder id.
 * When the alarm fires the app records `lastNotifiedAt`, posts a high-priority notification with a **Completed** action, and reschedules.
-* Repeating reminders keep firing on every occurrence until completed; completing one advances it to the next occurrence instead of hiding it. Repeat can be **hourly**, daily, weekly, monthly or yearly, at any interval, and can end on a date.
+* Repeating reminders keep firing on every occurrence until completed; completing one advances it to the next occurrence instead of hiding it. The Repeat menu offers daily, weekly, monthly and yearly; **Custom…** sets any interval from minutes to years. A series can end on a date or after a number of occurrences.
 * Notifications show only the reminder's title.
+* Hold a reminder to copy its title; the list's menu reads *Hide Completed* while completed reminders are showing.
 * Overdue and never-notified reminders (for example the phone was off) fire as soon as possible.
 * All alarms are rescheduled on boot (also before first unlock, via a device-protected database), app update, time or time-zone change, and when the exact-alarm permission changes. A WorkManager job re-syncs every 6 hours as a safety net.
 * All-day reminders (date without time) have no alarm and show as overdue after their day passes.
@@ -34,7 +35,7 @@ The home screen has four smart lists that update live across all lists: **Today*
 
 ## Adding reminders
 
-Tap **+** to open the full editor (title, notes, date, time, repeat, list). The time control works without scrolling: tap the hour or minute to type it, or use the arrows (hold for 5-minute steps); hour and minute never affect each other. **Repeat → Custom…** sets any interval (every 2 hours, every 3 days, every 6 months…). Closing the editor with unsaved changes asks before discarding; tapping outside the sheet never closes it. Lists come in twelve colours. On the My Lists screen, **+** adds to your first list; in **Edit** mode, drag the ≡ handle (or tap it for *Move Up / Move Down*) to reorder lists, and the top bar stays pinned while you scroll.
+Tap **+** to open the full editor (title, notes, date, time, repeat, list). The time control works without scrolling: tap the hour or minute to type it, or use the arrows (hold for 5-minute steps); hour and minute never affect each other. **Repeat → Custom…** sets any interval (every 15 minutes, every 2 hours, every 3 days…) from a dropdown. Closing the editor with unsaved changes asks before discarding; tapping outside the sheet never closes it. Lists come in twelve colours. On the My Lists screen, **+** adds to your first list; in **Edit** mode, drag the ≡ handle (or tap it for *Move Up / Move Down*) to reorder lists, and the top bar stays pinned while you scroll.
 
 ## Testing a reminder quickly
 

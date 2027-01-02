@@ -24,9 +24,11 @@ object Occurrences {
         after: Long,
         repeatEndAt: Long? = null,
         anchorAt: Long? = null,
+        repeatEndCount: Int? = null,
     ): Long? {
         val (unit, interval) = Repeat.parse(repeat) ?: return null
         val chrono = when (unit) {
+            Repeat.MINUTELY -> ChronoUnit.MINUTES
             Repeat.HOURLY -> ChronoUnit.HOURS
             Repeat.DAILY -> ChronoUnit.DAYS
             Repeat.WEEKLY -> ChronoUnit.WEEKS
@@ -40,6 +42,7 @@ object Occurrences {
         // Jump close to the answer, then walk forward.
         var n = (chrono.between(anchor, floorLocal) / interval - 1).coerceAtLeast(0)
         while (true) {
+            if (repeatEndCount != null && n + 1 > repeatEndCount) return null
             val next = anchor.plus(n * interval, chrono).atZone(zone)
             if (lastDay != null && next.toLocalDate().isAfter(lastDay)) return null
             val millis = next.toInstant().toEpochMilli()
@@ -56,7 +59,7 @@ object Occurrences {
         if (!notified) return due
         val repeat = reminder.repeat ?: return null
         val zone = zoneOf(reminder.zoneId, fallbackZone)
-        return nextAfter(due, repeat, zone, now, reminder.repeatEndAt, reminder.anchorAt)
+        return nextAfter(due, repeat, zone, now, reminder.repeatEndAt, reminder.anchorAt, reminder.repeatEndCount)
     }
 
     fun shouldNotify(reminder: Reminder, now: Long, toleranceMillis: Long = 60_000L): Boolean {
@@ -84,7 +87,7 @@ object Occurrences {
                 dayOf(now, zone).atStartOfDay(zone).toInstant().toEpochMilli() - 1
             }
             val anchor = reminder.anchorAt ?: due
-            val next = nextAfter(due, reminder.repeat, zone, after, reminder.repeatEndAt, anchor)
+            val next = nextAfter(due, reminder.repeat, zone, after, reminder.repeatEndAt, anchor, reminder.repeatEndCount)
             if (next != null) {
                 return reminder.copy(
                     dueAt = next,
@@ -110,6 +113,7 @@ object Occurrences {
         val repeatEndAt = draft.repeatEndAt?.takeIf {
             repeat != null && dueAt != null && !dayOf(it, zone).isBefore(dayOf(dueAt, zone))
         }
+        val repeatEndCount = draft.repeatEndCount?.takeIf { repeat != null && it > 0 }
         val rescheduled = old == null || old.dueAt != dueAt || old.hasTime != draft.hasTime
         val base = old ?: Reminder(listId = draft.listId, title = "", createdAt = now)
         val merged = base.copy(
@@ -121,6 +125,7 @@ object Occurrences {
             zoneId = draft.zoneId,
             repeat = repeat,
             repeatEndAt = repeatEndAt,
+            repeatEndCount = repeatEndCount,
             anchorAt = when {
                 repeat == null -> null
                 rescheduled || old?.repeat != repeat -> dueAt

@@ -22,14 +22,16 @@ object SortMode {
 }
 
 object Repeat {
+    const val MINUTELY = "MINUTELY"
     const val HOURLY = "HOURLY"
     const val DAILY = "DAILY"
     const val WEEKLY = "WEEKLY"
     const val MONTHLY = "MONTHLY"
     const val YEARLY = "YEARLY"
 
-    val all = listOf(HOURLY, DAILY, WEEKLY, MONTHLY, YEARLY)
-    val units = listOf(HOURLY to "Hour", DAILY to "Day", WEEKLY to "Week", MONTHLY to "Month", YEARLY to "Year")
+    val all = listOf(MINUTELY, HOURLY, DAILY, WEEKLY, MONTHLY, YEARLY)
+    val quick = listOf(DAILY, WEEKLY, MONTHLY, YEARLY)
+    val units = listOf(MINUTELY to "Minute", HOURLY to "Hour", DAILY to "Day", WEEKLY to "Week", MONTHLY to "Month", YEARLY to "Year")
 
     fun encode(unit: String, interval: Int): String = if (interval <= 1) unit else "$unit:$interval"
 
@@ -44,6 +46,7 @@ object Repeat {
     fun label(repeat: String?): String {
         val (unit, interval) = parse(repeat) ?: return "Never"
         val (singular, plural) = when (unit) {
+            MINUTELY -> "Every Minute" to "Minutes"
             HOURLY -> "Hourly" to "Hours"
             DAILY -> "Daily" to "Days"
             WEEKLY -> "Weekly" to "Weeks"
@@ -110,6 +113,7 @@ data class Reminder(
     val zoneId: String? = null,
     val repeat: String? = null,
     val repeatEndAt: Long? = null,
+    val repeatEndCount: Int? = null,
     val isCompleted: Boolean = false,
     val completedAt: Long? = null,
     val lastNotifiedAt: Long? = null,
